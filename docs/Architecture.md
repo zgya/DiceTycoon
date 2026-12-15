@@ -238,7 +238,11 @@ GameSnapshot {
 所有时间相关的逻辑都使用 `ITimeProvider`（.NET 8+ 的 `TimeProvider`），测试中用虚拟时钟。
 
 ### 5.2 一局的生命周期
-匹配成功 → 选角（10 秒）→ `GameEngine.Start` → 广播 `SnapshotPush` + 第一批事件 → 循环：等待输入 / 超时 / AI 行动 → `GameOver` → 写战绩 → 销毁房间（保留 60 秒，供重连查看结算页）。
+匹配成功 → 选角（10 秒，所有真人选完提前结束）→ `GameEngine.Start` → 广播第一批事件（从 `GameStarted` 开始，seq 从 1 起）→ 循环：等待输入 / 超时 / AI 行动 → `GameOver` → 写战绩 → 玩家立即可以重新匹配 → 房间保留 60 秒（供重连查看结算页）后销毁。
+
+开局不发 `SnapshotPush`：客户端从 `GameStarted` 和后续事件建立场面；`SnapshotPush` 留给以后服务器主动要求客户端重建的场景。
+
+实现对应 `Server/` 目录：`Gateway/`（ConnectionHandler、Session、SessionManager）、`Auth/`、`Matching/`（Matchmaker、CharSelectService）、`Game/`（GameRoom、GameRoomManager）、`Data/`（ServerDb）；参数集中在 `ServerSettings`（从配表读取）。
 
 ### 5.3 计时与动画预算
 - 引擎产出 `AwaitingInput` 时，服务器计算 `deadline = now + 本批事件的表现时长预算 + 15 秒`，写入事件后再广播。
@@ -249,7 +253,7 @@ GameSnapshot {
 ```
 超时触发 → agent.Decide(view, pending) 得到 Intent → Apply
          → 该玩家连续超时次数 +1；达到 2 次 → HostingChanged(hosted=true, Timeout)
-托管中（或 AI 玩家）：进入 AwaitingInput 后等待 hostedActionDelayMs（约 1.5 秒）→ AI 行动
+托管中（或 AI 玩家）：进入 AwaitingInput 后等待 本批表现预算 + 思考延迟（ai_config 的 thinkDelayMin/MaxMs，1–2 秒）→ AI 行动
 托管玩家发出任意有效 Intent 或 CancelHosting → HostingChanged(hosted=false, Manual)，连续超时次数清零
 ```
 - AI 产出的 Intent 和玩家的 Intent 走**完全相同**的 `Apply` 路径。
@@ -257,7 +261,8 @@ GameSnapshot {
 
 ### 5.5 断线与重连
 - 断线（心跳超时或 socket 关闭）→ `ConnectionChanged(online=false)` + 立即托管（reason=Disconnected）；席位保留 120 秒。
-- 120 秒后仍未重连：保持托管直到本局结束，席位不再保留重连特权（但重新登录时如果对局还在，仍然可以重连）。
+- 120 秒后仍未重连：席位释放，由 AI 托管到本局结束；该玩家不再属于这局（登录时 `activeGameId` 为空，`ReconnectReq` 返回 `NotInGame`），可以开始新的匹配。
+- 同号重复登录：旧连接收到 `KickedPush(DuplicateLogin)` 后被关闭，按断线处理；新连接需要发送 `ReconnectReq` 才会重新绑定座位（之前发 Intent 返回 `NotInGame`）。
 - 重连流程：
   1. `LoginReq` → `LoginResp.activeGameId` 不为空
   2. `ReconnectReq{gameId, lastSeq}`

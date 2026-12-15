@@ -39,6 +39,7 @@ TestResults/
 *.db
 *.db-shm
 *.db-wal
+/Server/logs/
 
 # ===== Luban =====
 /tools/luban/
