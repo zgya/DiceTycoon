@@ -1,0 +1,356 @@
+# 技术架构（Architecture）
+
+> 原则：**服务器权威**。客户端只发 Intent（意图）；服务器调用 Shared 规则库执行，产出带递增 `seq` 的 GameEvent 序列并广播；客户端只负责播放事件。
+
+---
+
+## 1. 工程划分
+
+| 工程 | 技术 | 职责 |
+|---|---|---|
+| **Shared** | netstandard2.1，纯 C#，**禁止引用 UnityEngine** | 配表代码与数据（Luban 生成）、协议（MessagePack）、规则引擎、效果系统、AI 决策 `IPlayerAgent` |
+| Shared.Tests | xUnit | 规则、效果、AI 模糊测试 |
+| **Server** | ASP.NET Core（.NET 10），WebSocket | 网关、登录、匹配、选角、对局房间、计时、托管、重连、战绩 |
+| Server.Tests | xUnit + WebApplicationFactory + 虚拟时钟 | 集成测试 |
+| BotClient | 控制台程序 | 真实走 WebSocket 协议的机器人，用于回归测试和压测 |
+| Simulator | 控制台程序 | 直接调用 Shared 让 3 个 AI 对打 N 局，用于数值平衡 |
+| **Client** | Unity 2022.3 LTS | 网络、事件播放器、表现、UI；以本地包方式引用 Shared |
+
+```
+Client ──WebSocket(MessagePack Envelope)──▶ Server ──调用──▶ Shared.Rules
+BotClient ─────────同一协议──────────────▶ Server
+Simulator ──────────直接调用──────────────────────────────▶ Shared.Rules
+```
+
+### 1.1 Shared 目录
+```
+Shared/
+├─ Config/        Luban 生成的代码（禁止手改）
+├─ Data/          Luban 生成的数据
+├─ Protocol/      Envelope、MsgType、请求/响应/推送、Intent、GameEvent、Snapshot、ErrorCode
+└─ Rules/
+   ├─ GameState.cs、PlayerState.cs、PropertyState.cs
+   ├─ GameEngine.cs          Start / Apply(intent) / ApplySystem(系统输入)
+   ├─ TurnStateMachine.cs
+   ├─ Economy.cs             租金、价格、总资产、自动变卖、破产
+   ├─ Effects/               见 EffectSystem.md
+   ├─ Visibility.cs          事件和快照脱敏
+   ├─ IRandom.cs             可注入随机数（服务器用加密种子，测试用固定种子）
+   └─ AI/IPlayerAgent.cs、DefaultAgent.cs
+```
+
+### 1.2 规则引擎接口（纯函数风格）
+```csharp
+public sealed class GameEngine {
+    GameEngine(Tables tables, IRandom random);
+    StepResult Start(GameSetup setup);                         // 创建对局：座位、角色、牌堆
+    StepResult Apply(GameState s, int seat, Intent intent);    // 玩家意图；非法时返回错误码，状态不变
+    StepResult ApplySystem(GameState s, SystemInput input);    // 服务器输入：托管状态变化、连接状态变化
+}
+public sealed class StepResult { ErrorCode Error; List<GameEvent> Events; }
+```
+- 引擎在一次 `Apply` 中会**一直推进状态**，直到再次需要玩家输入（`AwaitingInput`）或对局结束为止。
+- 引擎**不知道时间**：超时由服务器决定，服务器在超时后调用 AI 生成一个 Intent，再交给 `Apply`。
+- 事件的 `seq` 由引擎在 `GameState.NextSeq` 中递增分配。
+
+---
+
+## 2. 回合状态机
+
+### 2.1 阶段 Phase
+| Phase | 说明 | 允许的 Intent | 超时行为（15 秒） |
+|---|---|---|---|
+| `TurnStart` | 内部阶段：Buff 计时、拘留判定 | – | – |
+| `PreRoll` | 掷骰前 | `RollDice`、`UseCard`、`UseSkill`、`CancelHosting` | AI 决策（可能先用卡/技能，最终一定会掷骰） |
+| `Resolving` | 内部阶段：移动、落地结算、抽卡、交租、破产 | – | – |
+| `AwaitBuy` | 停在买得起的无主地产上 | `BuyProperty`、`SkipBuy`、`CancelHosting` | AI 决策 |
+| `Manage` | 整理阶段（有可升级且买得起的地产时才进入） | `Upgrade(tile)`（可多次）、`EndTurn`、`CancelHosting` | AI 决策（可能升级几次，然后 EndTurn） |
+| `TurnEnd` | 内部阶段：清理本回合 Buff，切换到下一位存活玩家；一轮结束时轮数 +1；检查 30 轮上限 | – | – |
+| `GameOver` | 对局结束 | – | – |
+
+`CancelHosting` 任何时候都可以发送（不要求是自己的回合）。
+
+### 2.2 状态转换
+```mermaid
+stateDiagram-v2
+    [*] --> TurnStart
+    TurnStart --> TurnEnd: 被拘留（跳过）
+    TurnStart --> PreRoll
+    PreRoll --> PreRoll: UseCard / UseSkill
+    PreRoll --> Resolving: RollDice
+    Resolving --> AwaitBuy: 停在无主地产且买得起
+    Resolving --> Manage: 有可升级地产
+    Resolving --> TurnEnd: 其他情况
+    AwaitBuy --> Manage: Buy/Skip 后有可升级地产
+    AwaitBuy --> TurnEnd: Buy/Skip 后无可升级地产
+    Manage --> Manage: Upgrade
+    Manage --> TurnEnd: EndTurn / 无可升级地产
+    TurnEnd --> TurnStart: 下一位
+    Resolving --> GameOver: 只剩 1 人
+    TurnEnd --> GameOver: 第 30 轮结束
+    GameOver --> [*]
+```
+
+### 2.3 校验规则
+- 不是当前玩家 → `NotYourTurn`；当前阶段不允许 → `InvalidPhase`。
+- 钱不够 → `NotEnoughCash`；目标不合法 → `InvalidTarget`；卡不在手牌中或不能主动使用 → `CardNotUsable`；技能已用过 → `SkillAlreadyUsed`。
+- 升级：不是自己的地产 → `NotOwner`；满级或车站 → `CannotUpgrade`；本回合已经升过 → `AlreadyUpgradedThisTurn`。
+- **任何非法 Intent 都不改变状态，也不产生事件。**
+
+---
+
+## 3. 协议
+
+### 3.1 Envelope
+所有 WebSocket 二进制帧都是一个 MessagePack 序列化的 Envelope：
+```csharp
+[MessagePackObject] public sealed class Envelope {
+    [Key(0)] public MsgType Type;     // ushort 枚举
+    [Key(1)] public uint ReqId;       // 请求由客户端自增；对应的响应原样带回；推送消息为 0
+    [Key(2)] public byte[] Body;      // 对应消息的 MessagePack 字节
+}
+```
+- `Intent`、`GameEvent`、`TargetArgs` 等多态类型使用 MessagePack `[Union]`。
+- 所有响应都包含 `ErrorCode Error`（0 = Ok）。
+
+### 3.2 MsgType 一览
+| 范围 | 消息 | 方向 | 字段 |
+|---|---|---|---|
+| 1 | `HeartbeatReq` | C→S | `clientTimeMs` |
+| 2 | `HeartbeatResp` | S→C | `serverTimeMs` |
+| 10 | `LoginReq` | C→S | `deviceId`、`clientVersion`、`nickname?` |
+| 11 | `LoginResp` | S→C | `error`、`playerId`、`token`、`nickname`、`activeGameId?`（有进行中的对局时给出，用于重连） |
+| 12 | `KickedPush` | S→C | `reason`（`DuplicateLogin` / `ServerShutdown` / `Banned`） |
+| 20 | `MatchStartReq` | C→S | `mapId` |
+| 21 | `MatchStartResp` | S→C | `error`（`AlreadyInQueue` / `InvalidMap` / `AlreadyInGame`） |
+| 22 | `MatchCancelReq` / 23 `MatchCancelResp` | 双向 | `error` |
+| 24 | `MatchStatusPush` | S→C | `mapId`、`waitedMs`、`fillTimeoutMs`、`matchedCount` |
+| 25 | `MatchFoundPush` | S→C | `matchId`、`mapId`、`players[] {seat, playerId, nickname, isAI}` |
+| 30 | `CharSelectStartPush` | S→C | `matchId`、`deadlineMs`（服务器时间）、`availableCharacterIds[]` |
+| 31 | `CharSelectReq` / 32 `CharSelectResp` | 双向 | `characterId` / `error`（`CharacterTaken` / `CharSelectClosed`） |
+| 33 | `CharSelectUpdatePush` | S→C | `seat`、`characterId`（谁选了谁） |
+| 34 | `CharSelectDonePush` | S→C | `assignments[] {seat, characterId, random}` |
+| 40 | `IntentReq` | C→S | `gameId`、`intent`（Union） |
+| 41 | `IntentResp` | S→C | `error`；成功时产生的事件通过 `GameEventsPush` 广播，不放在响应里 |
+| 42 | `GameEventsPush` | S→C | `gameId`、`events[]`（每个都带 `seq`，已按接收者脱敏） |
+| 43 | `ReconnectReq` | C→S | `gameId`、`lastSeq` |
+| 44 | `ReconnectResp` | S→C | `error`、`mode`（`Delta` / `Snapshot`）、`events[]` 或 `snapshot` |
+| 45 | `SnapshotPush` | S→C | `snapshot`（开局时、或服务器认为客户端需要重建时） |
+| 90 | `ErrorPush` | S→C | `error`、`message` |
+
+### 3.3 Intent（C→S，全部在 `IntentReq.intent` 中）
+| Intent | 字段 | 允许阶段 |
+|---|---|---|
+| `RollDice` | – | PreRoll |
+| `BuyProperty` | `tileIndex`（必须等于当前待购买格，防止误操作） | AwaitBuy |
+| `SkipBuy` | – | AwaitBuy |
+| `Upgrade` | `tileIndex` | Manage |
+| `EndTurn` | – | Manage |
+| `UseCard` | `cardInstanceId`、`args: TargetArgs` | PreRoll |
+| `UseSkill` | `skillId`、`args: TargetArgs` | PreRoll |
+| `CancelHosting` | – | 任何时候 |
+
+`TargetArgs { int? playerSeat; int? tileIndex; int? number; }`
+
+### 3.4 GameEvent（S→C）
+所有事件都有公共字段：`seq`（同一局内从 1 开始连续递增）。座位用 `seat`（0–2）表示。
+
+| 分类 | 事件 | 字段 |
+|---|---|---|
+| 对局 | `GameStarted` | `gameId`、`mapId`、`players[]`、`initialCash`（随机种子不下发） |
+| | `RoundStarted` | `round` |
+| | `TurnStarted` | `seat` |
+| | `TurnSkipped` | `seat`、`reason`（Jailed） |
+| | `AwaitingInput` | `seat`、`phase`、`deadlineMs`、`options`（可购买的格子和价格、可升级格子和费用；只对本人完整，其他人只看到 phase 和 deadline） |
+| | `TurnEnded` | `seat` |
+| | `GameOver` | `reason`（LastSurvivor / MaxRounds）、`rankings[] {seat, totalAssets, cash, bankruptRound?}`、`stats` |
+| 移动 | `DiceRolled` | `seat`、`values[]`、`total`、`fixed`（是否为指定点数） |
+| | `PlayerMoved` | `seat`、`from`、`path[]`、`to`、`kind`（Walk / Teleport / Backward） |
+| | `PassedStart` | `seat`、`reward` |
+| | `SentToJail` / `ReleasedFromJail` | `seat` |
+| 金钱 | `MoneyChanged` | `seat`、`delta`、`cash`、`reason`（StartReward / Tax / Card / Skill / Sell / …） |
+| | `RentPaid` | `fromSeat`、`toSeat`、`tileIndex`、`baseAmount`、`amount` |
+| | `RentWaived` | `fromSeat`、`toSeat`、`tileIndex`、`sourceId` |
+| 地产 | `PropertyBought` | `seat`、`tileIndex`、`price` |
+| | `PropertyUpgraded` / `PropertyDowngraded` | `seat`、`tileIndex`、`level`、`cost/refund` |
+| | `PropertyOwnerChanged` | `tileIndex`、`fromSeat?`、`toSeat?`、`reason`（ForceBuy / Sold / Bankrupt） |
+| | `MonopolyChanged` | `seat`、`colorGroupId`、`gained` |
+| 卡牌 | `CardDrawn` | `seat`、`deck`、`cardId?`（手牌卡对其他人为 null）、`toHand` |
+| | `CardAddedToHand` | `seat`、`cardInstanceId?`、`cardId?`（只发给本人；其他人只看到 `handCount`）、`handCount` |
+| | `CardDiscarded` | `seat`、`cardId`、`reason`（HandFull / Used / Bankrupt） |
+| | `CardUsed` | `seat`、`cardId`、`args`（公开） |
+| | `DeckReshuffled` | `deck`、`count` |
+| 技能/效果 | `SkillUsed` | `seat`、`skillId`、`args` |
+| | `EffectApplied` | `sourceKind`、`sourceId`、`effectType`、`ownerSeat`、`targetSeats[]`、`tileIndex?`、`value`、`textKey` |
+| | `BuffAdded` / `BuffRemoved` | `buffInstanceId`、`buffId`、`targetSeat?`、`tileIndex?`、`rounds` |
+| 破产 | `AutoSellStarted` | `seat`、`needed` |
+| | `PlayerBankrupt` | `seat`、`creditorSeat?`、`rank` |
+| 状态 | `HostingChanged` | `seat`、`hosted`、`reason`（Timeout / Disconnected / Manual / Reconnected） |
+| | `ConnectionChanged` | `seat`、`online` |
+
+### 3.5 错误码 ErrorCode
+`Ok=0`、`Unknown`、`VersionMismatch`、`TokenInvalid`、`NotLoggedIn`、`RateLimited`、`AlreadyInQueue`、`AlreadyInGame`、`InvalidMap`、`NotInQueue`、`CharacterTaken`、`CharSelectClosed`、`GameNotFound`、`NotInGame`、`NotYourTurn`、`InvalidPhase`、`NotEnoughCash`、`InvalidTarget`、`CardNotUsable`、`SkillAlreadyUsed`、`NotOwner`、`CannotUpgrade`、`AlreadyUpgradedThisTurn`、`WrongTile`。
+
+---
+
+## 4. 可见性与脱敏
+
+| 信息 | 本人 | 其他人 |
+|---|---|---|
+| 手牌内容（cardId、instanceId） | ✔ | ✘（只看到张数） |
+| 抽到的手牌卡 | ✔ | ✘（只看到“抽到一张手牌”） |
+| 抽到的即时卡 | ✔ | ✔ |
+| 使用的卡 | ✔ | ✔ |
+| 牌堆顺序、随机种子 | ✘ | ✘（只在服务器） |
+| `AwaitingInput.options` | ✔ | ✘ |
+
+- `Visibility.Redact(event, viewerSeat)` 返回该观看者能看到的版本；**脱敏后的事件 seq 不变**，保证各端 seq 连续。
+- 快照：`Snapshot.For(state, viewerSeat)` 同样脱敏。
+
+### 4.1 Snapshot 结构
+```
+GameSnapshot {
+  gameId, mapId, seq（最后一个事件的 seq）, round, currentSeat, phase,
+  pending { seat, phase, deadlineMs, options? },
+  players[] { seat, playerId, nickname, isAI, characterId, cash, position, jailTurns,
+              handCount, hand[]?（仅本人）, activeSkillUsed, bankrupt, rank?, hosted, online, buffs[] },
+  properties[] { tileIndex, ownerSeat?, level, buffs[] },
+  decks { chanceCount, fateCount },
+  upgradedThisTurn[]
+}
+```
+
+---
+
+## 5. 服务器设计
+
+### 5.1 模块
+| 模块 | 职责 |
+|---|---|
+| `Gateway` | `/ws` WebSocket；Envelope 编解码；心跳（30 秒没有任何消息就断开）；限流：每个连接每秒最多 5 条消息，超出返回 `RateLimited` |
+| `Auth` | 游客登录：设备 ID → PlayerId + Token；SQLite（EF Core）；同一账号重复登录时踢掉旧连接；预留 `IAuthProvider` |
+| `Matchmaker` | 按地图分队列；凑满 3 人立即成局；队首等待满 30 秒由 AI 补位；可取消；匹配中断线视为取消；同一玩家不能重复排队 |
+| `CharSelect` | 10 秒选角，先选先得，超时随机分配，AI 随机选剩余角色 |
+| `GameRoom` | 每局一个，持有 `GameState`；**所有输入进入同一个 `Channel<RoomCommand>` 串行执行**（Intent、超时、连接变化、托管取消），房间内部没有锁 |
+| `GameRoomManager` | 创建和查找房间、玩家 → 房间的映射、结束后销毁 |
+| `Persistence` | 战绩写入 SQLite |
+
+所有时间相关的逻辑都使用 `ITimeProvider`（.NET 8+ 的 `TimeProvider`），测试中用虚拟时钟。
+
+### 5.2 一局的生命周期
+匹配成功 → 选角（10 秒）→ `GameEngine.Start` → 广播 `SnapshotPush` + 第一批事件 → 循环：等待输入 / 超时 / AI 行动 → `GameOver` → 写战绩 → 销毁房间（保留 60 秒，供重连查看结算页）。
+
+### 5.3 计时与动画预算
+- 引擎产出 `AwaitingInput` 时，服务器计算 `deadline = now + 本批事件的表现时长预算 + 15 秒`，写入事件后再广播。
+- 表现时长预算 = 按事件类型累加 constants 表中的估算值（例如 DiceRolled 1200 ms，每走一格 250 ms），上限 8 秒。这样客户端看完动画后仍然有完整的 15 秒。
+- 客户端倒计时以 `deadlineMs - 服务器时间偏移` 为准（偏移由心跳计算）。
+
+### 5.4 超时与托管
+```
+超时触发 → agent.Decide(view, pending) 得到 Intent → Apply
+         → 该玩家连续超时次数 +1；达到 2 次 → HostingChanged(hosted=true, Timeout)
+托管中（或 AI 玩家）：进入 AwaitingInput 后等待 hostedActionDelayMs（约 1.5 秒）→ AI 行动
+托管玩家发出任意有效 Intent 或 CancelHosting → HostingChanged(hosted=false, Manual)，连续超时次数清零
+```
+- AI 产出的 Intent 和玩家的 Intent 走**完全相同**的 `Apply` 路径。
+- AI 只能看到该座位的脱敏视图，不能偷看别人的手牌。
+
+### 5.5 断线与重连
+- 断线（心跳超时或 socket 关闭）→ `ConnectionChanged(online=false)` + 立即托管（reason=Disconnected）；席位保留 120 秒。
+- 120 秒后仍未重连：保持托管直到本局结束，席位不再保留重连特权（但重新登录时如果对局还在，仍然可以重连）。
+- 重连流程：
+  1. `LoginReq` → `LoginResp.activeGameId` 不为空
+  2. `ReconnectReq{gameId, lastSeq}`
+  3. 如果 `最新 seq - lastSeq ≤ 50` 并且 lastSeq > 0 → `mode=Delta`，补发 `lastSeq+1..最新` 的脱敏事件
+  4. 否则 → `mode=Snapshot`，发送脱敏快照，客户端跳过动画直接重建场面
+  5. `ConnectionChanged(online=true)` + `HostingChanged(hosted=false, Reconnected)`
+- 服务器在内存中保存每局完整的事件日志（一局约 1000–2000 个事件，大小可以接受）。
+
+### 5.6 匹配补位
+- 队列按 `mapId` 分开，记录队首玩家的入队时间。
+- 每次有玩家入队或定时器触发（每 500 ms 检查一次）：
+  - 人数 ≥ 3 → 取最先入队的 3 人成局
+  - 队首等待 ≥ `matchFillTimeoutSec`（30 秒）→ 取当前所有人（最多 3 人），不足的部分用 AI 补满
+- AI 玩家：`playerId = "ai-{guid}"`，昵称从配表名单中随机取，`isAI = true`。
+
+### 5.7 安全
+- 客户端不能指定点数、金额、目标结果，只能提交意图和选择参数，服务器全部重新校验。
+- 随机数只在服务器生成；牌堆顺序不下发。
+- 同一账号只允许一个连接；`IntentReq.gameId` 必须是该玩家所在的对局。
+
+---
+
+## 6. AI 决策（IPlayerAgent）
+
+```csharp
+public interface IPlayerAgent {
+    // 纯函数：同样的输入得到同样的输出（需要随机时使用传入的 IRandom），毫秒级返回，没有副作用
+    Intent Decide(GameView view, PendingInput pending, IRandom random);
+}
+```
+- 只有**一套**实现 `DefaultAgent`（中等水平、像正常玩家），参数来自 `ai_config` 表。
+- `GameView` = 该座位的脱敏视图（与快照同源）。
+- 复用在 4 个地方：
+
+| 用途 | 调用方 |
+|---|---|
+| ① 超时/掉线托管 | Server.GameRoom |
+| ② 数值平衡 | Simulator（直接调用引擎，没有网络） |
+| ③ 联网测试 | BotClient（从收到的事件重建 GameView） |
+| ④ 匹配补位 | Server.GameRoom（AI 座位的每一步） |
+
+- 决策要点：保留安全现金线（与场上最高租金有关）；优先凑齐色组、阻止对手垄断；整理阶段优先升级垄断色组；手牌卡和技能按 `ai_config` 中的阈值使用。
+- 模糊测试：随机生成 1 万个合法状态，`Decide` 的结果交给 `Apply` 必须是合法的。
+
+---
+
+## 7. 客户端要点
+- `Net`：连接、指数退避重连、心跳与时钟偏移、主线程派发、请求-响应按 `ReqId` 匹配、断线后自动走重连协议。
+- `EventPlayer`：按 seq 入队，发现缺号时请求重连补发；逐个交给 `IEventPresenter`（返回 UniTask）；播放期间锁定输入；积压事件超过阈值时加速；收到快照时清空队列，直接重建场面。
+- `AssetService`：按资源名加载 Sprite/AudioClip，接口按以后替换为 YooAsset 设计。
+- 客户端**不运行规则**，只读取配表数据用于显示（地名、价格、租金表）。
+
+---
+
+## 8. 时序图：一个完整回合
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant A as 客户端 A（当前玩家）
+    participant S as Server.GameRoom
+    participant R as Shared.GameEngine
+    participant O as 客户端 B / C
+
+    S->>A: GameEventsPush [TurnStarted(A), AwaitingInput(PreRoll, deadline)]
+    S->>O: 同上（AwaitingInput 已脱敏）
+    Note over A: 播放动画后显示“掷骰”按钮，15 秒倒计时
+    A->>S: IntentReq(UseCard 弹簧鞋)
+    S->>R: Apply(seat A, UseCard)
+    R-->>S: [CardUsed, BuffAdded(dice_three), AwaitingInput(PreRoll)]
+    S-->>A: IntentResp(Ok)
+    S->>A: GameEventsPush（完整版）
+    S->>O: GameEventsPush（脱敏版）
+    A->>S: IntentReq(RollDice)
+    S->>R: Apply(seat A, RollDice)
+    R-->>S: [DiceRolled, PlayerMoved, PassedStart, MoneyChanged, AwaitingInput(AwaitBuy)]
+    S->>A: GameEventsPush
+    S->>O: GameEventsPush
+    Note over A: 播放骰子 → 移动 → 购买面板
+    A->>S: IntentReq(BuyProperty 14)
+    S->>R: Apply
+    R-->>S: [PropertyBought, MoneyChanged, AwaitingInput(Manage)]
+    S->>A: GameEventsPush
+    S->>O: GameEventsPush
+    alt 15 秒内没有操作
+        S->>R: DefaultAgent.Decide → Apply(EndTurn)
+        R-->>S: [TurnEnded(A), TurnStarted(B), AwaitingInput(B, PreRoll)]
+        Note over S: A 连续超时次数 +1（达到 2 次时追加 HostingChanged）
+    else 玩家点击结束回合
+        A->>S: IntentReq(EndTurn)
+        S->>R: Apply
+        R-->>S: [TurnEnded(A), TurnStarted(B), AwaitingInput(B, PreRoll)]
+    end
+    S->>A: GameEventsPush
+    S->>O: GameEventsPush
+```
