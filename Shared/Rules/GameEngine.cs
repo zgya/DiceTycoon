@@ -74,7 +74,11 @@ namespace DiceTycoon.Shared.Rules
             gc.Shuffle(state.ChanceDeck.DrawPile);
             gc.Shuffle(state.FateDeck.DrawPile);
 
-            gc.Emit(new GameStartedEvent { GameId = setup.GameId, MapId = setup.MapId, Players = players, InitialCash = c.InitialCash });
+            gc.Emit(new GameStartedEvent
+            {
+                GameId = setup.GameId, MapId = setup.MapId, Players = players, InitialCash = c.InitialCash,
+                ChanceDeckCount = state.ChanceDeck.DrawPile.Count, FateDeckCount = state.FateDeck.DrawPile.Count,
+            });
             TurnFlow.BeginGame(gc);
             return result;
         }

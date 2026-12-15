@@ -36,6 +36,9 @@
 - **规则测试用固定配表**：`Tables/TestDatas` → `Shared.Tests/TestData`（`TestGame.Tables`），调数值不会破坏规则测试；只有 `ConfigTableTests` 检查正式数据。改 schema 后两份 xlsx 都要更新。
 - **服务器**：时间只用注入的 `TimeProvider`；参数集中在 `ServerSettings`（来自配表）；每个房间用一个 `Channel` 串行处理，房间内不加锁。SQLite 文件和 `Server/logs/` 不进 git；目前用 `EnsureCreated` 建表（还没有迁移，改表结构就删除 db 文件）。
 - **服务器集成测试**：`TestServerFactory` = 真实 Program + `FakeTimeProvider` + 临时 SQLite；用 `AdvanceAsync` 推进虚拟时钟（会等房间处理完）。默认放宽心跳和限流，网关测试用 `RealHeartbeatAndRateLimit = true`；排查问题时设置环境变量 `DT_TEST_LOG=<文件>` 输出服务器日志。
+- **客户端场面模型**：`Shared/Client/ClientGame` 只应用事件、不运行规则；新增或修改事件时同步更新它，`ClientGameTests` 会逐字节比对快照。
+- **联网回归**：`powershell -ExecutionPolicy Bypass -File tools\regression.ps1`（BotClient 4 个场景 + 回放核对，详见 Architecture §5.9）；改服务器或协议后要跑。`GameRecords` 表新增了 `Replay` 列，旧的 `Server/dicetycoon.db` 要删除重建。
+- **本机联调**：`run-server.bat [端口]` 监听 `0.0.0.0:5294`，手机连 `ws://<电脑局域网IP>:5294/ws`。
 - **数值平衡**：`dotnet run --project Simulator -- --games 1000 --seed 1`，结果和 CSV 在 `sim_out/`；目标是平均 20–30 轮、角色胜率差 < 8%，调整记录写在 GDD §13。
 - **Excel 中的效果规则**（多态 bean 写在单元格里）：
   - 一条规则：`触发器;目标;效果1|效果2;条件1|条件2`，没有条件时省略最后一段（条件必须放在最后，因为空段会被 Luban 忽略）

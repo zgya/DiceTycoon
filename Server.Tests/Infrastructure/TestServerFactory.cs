@@ -39,6 +39,7 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("Server:EnableDebugApi", "true");
         builder.UseSetting("ConnectionStrings:Db", $"Data Source={_dbPath}");
         // 排查问题时设置环境变量 DT_TEST_LOG=日志文件路径，输出 Debug 级别的服务器日志
         var logFile = Environment.GetEnvironmentVariable("DT_TEST_LOG");

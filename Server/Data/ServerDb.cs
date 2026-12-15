@@ -51,6 +51,8 @@ public sealed class GameRecord
     public int TotalRounds { get; set; }
     /// <summary>结束原因（GameOverReason 的名字）</summary>
     public string Reason { get; set; } = "";
+    /// <summary>回放（MessagePack 序列化的 GameReplay：种子 + 输入序列），可完全重现这一局</summary>
+    public byte[]? Replay { get; set; }
     public List<GameRecordPlayer> Players { get; set; } = new();
 }
 

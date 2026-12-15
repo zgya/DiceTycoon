@@ -26,7 +26,13 @@ builder.Services.AddDbContextFactory<ServerDb>((sp, o) =>
     o.UseSqlite(sp.GetRequiredService<IConfiguration>().GetConnectionString("Db") ?? "Data Source=dicetycoon.db"));
 
 builder.Services.AddSingleton(_ => ConfigLoader.LoadDefault());
-builder.Services.AddSingleton(sp => ServerSettings.FromTables(sp.GetRequiredService<Tables>()));
+// 参数默认来自配表；配置节 Server:Settings 可以覆盖（例如回归测试缩短补位等待：--Server:Settings:MatchFillTimeout=00:00:03）
+builder.Services.AddSingleton(sp =>
+{
+    var settings = ServerSettings.FromTables(sp.GetRequiredService<Tables>());
+    sp.GetRequiredService<IConfiguration>().GetSection("Server:Settings").Bind(settings);
+    return settings;
+});
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<IAuthProvider, GuestAuthProvider>();
 builder.Services.AddSingleton<IPlayerAgent>(sp => new DefaultAgent(sp.GetRequiredService<Tables>()));
@@ -55,6 +61,19 @@ app.Map("/ws", async (HttpContext ctx, ConnectionHandler handler) =>
     using var socket = await ctx.WebSockets.AcceptWebSocketAsync();
     await handler.HandleAsync(socket, ctx.RequestAborted);
 });
+
+// 调试接口（只在开发 / 测试环境打开）：对局结束后下载回放，BotClient 用它核对结果。
+// 回放含随机种子，所以只提供已经结束并写入战绩的对局。
+if (app.Configuration.GetValue<bool>("Server:EnableDebugApi"))
+{
+    app.MapGet("/debug/ping", () => "ok");
+    app.MapGet("/debug/replay/{gameId}", async (string gameId, IDbContextFactory<ServerDb> dbFactory) =>
+    {
+        await using var db = await dbFactory.CreateDbContextAsync();
+        var record = await db.GameRecords.AsNoTracking().FirstOrDefaultAsync(r => r.GameId == gameId);
+        return record?.Replay == null ? Results.NotFound() : Results.Bytes(record.Replay, "application/x-msgpack");
+    });
+}
 
 app.MapGet("/", (Tables tables, SessionManager sessions, GameRoomManager rooms) =>
     $"DiceTycoon Server - maps: {tables.TbMap.DataList.Count}, online: {sessions.OnlineCount}, rooms: {rooms.Rooms.Count}");

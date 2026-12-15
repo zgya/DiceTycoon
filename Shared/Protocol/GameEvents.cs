@@ -66,6 +66,10 @@ namespace DiceTycoon.Shared.Protocol
         [Key(2)] public int MapId { get; set; }
         [Key(3)] public List<GamePlayerInfo> Players { get; set; }
         [Key(4)] public int InitialCash { get; set; }
+        /// <summary>开局时机会牌堆的张数（牌堆顺序不下发）</summary>
+        [Key(5)] public int ChanceDeckCount { get; set; }
+        /// <summary>开局时命运牌堆的张数</summary>
+        [Key(6)] public int FateDeckCount { get; set; }
     }
 
     [MessagePackObject]
@@ -179,6 +183,8 @@ namespace DiceTycoon.Shared.Protocol
     public sealed class SentToJailEvent : GameEvent
     {
         [Key(1)] public int Seat { get; set; }
+        /// <summary>需要跳过的回合数</summary>
+        [Key(2)] public int JailTurns { get; set; }
     }
 
     [MessagePackObject]

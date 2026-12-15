@@ -21,6 +21,9 @@ public sealed class ServerSettings
     public Dictionary<string, int> AnimBudgetMs { get; set; } = new();
     public int AnimBudgetCapMs { get; set; } = 8000;
 
+    /// <summary>表现预算倍率（回归测试 / 压测时调成 0 加快 AI 节奏；正式环境为 1）</summary>
+    public double AnimBudgetScale { get; set; } = 1;
+
     /// <summary>AI / 托管玩家的思考延迟（在动画预算之后）</summary>
     public int ThinkDelayMinMs { get; set; } = 1000;
     public int ThinkDelayMaxMs { get; set; } = 2000;

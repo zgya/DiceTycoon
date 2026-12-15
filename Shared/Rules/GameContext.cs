@@ -221,7 +221,7 @@ namespace DiceTycoon.Shared.Rules
             {
                 Seat = seat, From = from, Path = new List<int> { Map.JailIndex }, To = Map.JailIndex, Kind = MoveKind.Teleport,
             });
-            Emit(new SentToJailEvent { Seat = seat });
+            Emit(new SentToJailEvent { Seat = seat, JailTurns = p.JailTurns });
         }
 
         // ==================== 卡牌 ====================

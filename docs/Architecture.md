@@ -282,6 +282,21 @@ GameSnapshot {
 - 客户端不能指定点数、金额、目标结果，只能提交意图和选择参数，服务器全部重新校验。
 - 随机数只在服务器生成；牌堆顺序不下发。
 - 同一账号只允许一个连接；`IntentReq.gameId` 必须是该玩家所在的对局。
+- 调试接口 `/debug/ping`、`/debug/replay/{gameId}` 只在 `Server:EnableDebugApi = true` 时注册（Development 环境默认打开，正式环境关闭），并且回放只提供已经结束、写入战绩的对局（回放含随机种子）。
+
+### 5.8 客户端场面模型与回放
+- **`Shared/Client/ClientGame`**：从 `GameStarted`（或重连快照）开始，按 seq 逐条应用收到的脱敏事件，维护一份与 `Visibility.Snapshot(state, 本座位)` 完全一致的快照；只记账、不运行规则（金额、位置、名次都来自事件）。BotClient 用它重建 `GameView`，Unity 客户端以后用它做界面数据源。`ClientGameTests` 在每一批事件后与服务器快照逐字节比对。
+  - 为此 `GameStartedEvent` 追加了开局牌堆张数（Key 5、6），`SentToJailEvent` 追加了拘留回合数（Key 2）。
+- **回放**：`RecordingGame` 包装引擎，记录随机种子和每一次成功的输入（Intent、托管、在线变化）；`ReplayRunner.Run` 重放得到完全相同的事件。服务器把回放写进战绩（`GameRecords.Replay`）。
+- **结果核对**：BotClient 每局结束后下载回放，用 Shared 直接重放，与自己从网络收到的事件逐条比对（截止时间除外），再比对最终场面。
+
+### 5.9 联网回归测试
+`powershell -ExecutionPolicy Bypass -File tools\regression.ps1`：用临时数据库启动服务器（补位等待 3 秒、AI 思考 10–30 ms、表现预算 ×0、放宽限流），依次运行：
+1. 3 个机器人 × 30 局，每局 10% 概率随机断线重连（补发和快照两种路径都会走到）
+2. 1 个机器人 × 10 局（AI 补 2 人）、2 个机器人 × 10 局（AI 补 1 人）
+3. 30 个机器人同时排队 × 1 局：必须正好分成 10 局、每局 3 个真人、没有人被重复分配
+
+通过条件：0 异常、0 卡死、所有对局与 Shared 重放逐条一致、服务器日志没有错误。服务器参数可以用 `--Server:Settings:<属性>=<值>` 覆盖（见 `ServerSettings`）。
 
 ---
 

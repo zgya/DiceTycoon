@@ -1,5 +1,8 @@
 using DiceTycoon.Server.Tests.Infrastructure;
 using DiceTycoon.Shared.Protocol;
+using DiceTycoon.Config;
+using DiceTycoon.Shared.Rules;
+using MessagePack;
 using Microsoft.EntityFrameworkCore;
 
 namespace DiceTycoon.Server.Tests;
@@ -45,6 +48,18 @@ public class GameOverTests
                 Assert.Equal(r.TotalAssets, p.TotalAssets);
             }
         }
+
+        // 回放：用 Shared 重放，按座位 0 脱敏后与客户端实际收到的事件逐条一致（截止时间由服务器填写，不参与比较）
+        var http = f.CreateClient();
+        var replayBytes = await http.GetByteArrayAsync($"/debug/replay/{game.GameId}");
+        var replay = MessagePackSerializer.Deserialize<GameReplay>(replayBytes, ProtocolSerializer.Options);
+        Assert.Equal(game.GameId, replay.GameId);
+        var replayed = ReplayRunner.Run(f.Get<Tables>(), replay);
+        foreach (var e in events.OfType<AwaitingInputEvent>()) e.DeadlineMs = 0;
+        Assert.Equal(
+            MessagePackSerializer.Serialize(events, ProtocolSerializer.Options),
+            MessagePackSerializer.Serialize(Visibility.RedactAll(replayed.Events, 0), ProtocolSerializer.Options));
+        Assert.Equal(System.Net.HttpStatusCode.NotFound, (await http.GetAsync("/debug/replay/g-unknown")).StatusCode);
 
         // 玩家立即可以重新匹配，登录不再返回这局
         Assert.Null(f.Rooms.FindByPlayer(playerId));

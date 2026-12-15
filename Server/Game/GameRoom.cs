@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using MessagePack;
 using DiceTycoon.Config;
 using DiceTycoon.Server.Data;
 using DiceTycoon.Server.Gateway;
@@ -44,7 +45,7 @@ public sealed class GameRoom
     }
 
     private readonly Channel<Command> _inbox = Channel.CreateUnbounded<Command>(new UnboundedChannelOptions { SingleReader = true });
-    private readonly GameEngine _engine;
+    private readonly RecordingGame _game;
     private readonly ServerSettings _settings;
     private readonly TimeProvider _time;
     private readonly IPlayerAgent _agent;
@@ -84,7 +85,7 @@ public sealed class GameRoom
     {
         GameId = gameId;
         MapId = mapId;
-        _engine = new GameEngine(tables, new SeededRandom(RandomSeed.Next()));
+        _game = new RecordingGame(tables, RandomSeed.Next());
         _settings = settings;
         _time = time;
         _agent = agent;
@@ -154,7 +155,7 @@ public sealed class GameRoom
         var setup = new GameSetup { GameId = GameId, MapId = MapId };
         foreach (var s in _seats)
             setup.Seats.Add(new SeatSetup { PlayerId = s.PlayerId, Nickname = s.Nickname, IsAI = s.IsAI, CharacterId = s.CharacterId });
-        var start = _engine.Start(setup);
+        var start = _game.Start(setup);
         _state = start.State;
         var events = start.Events;
         _log.LogInformation("对局 {GameId} 开始：{Players}", GameId, string.Join(", ", _seats.Select(s => $"{s.Seat}:{s.Nickname}{(s.IsAI ? "(AI)" : "")}")));
@@ -178,7 +179,7 @@ public sealed class GameRoom
             return;
         }
 
-        var result = _engine.Apply(state, seat.Seat, c.Intent);
+        var result = _game.Apply(seat.Seat, c.Intent);
         if (!result.IsOk)
         {
             c.Session.Send(new IntentResp { Error = result.Error }, c.ReqId);
@@ -189,7 +190,7 @@ public sealed class GameRoom
         seat.Timeouts = 0;
         var events = result.Events;
         if (state.Players[seat.Seat].Hosted && c.Intent is not CancelHostingIntent)
-            events.AddRange(_engine.ApplySystem(state, new SetHostingInput { Seat = seat.Seat, Hosted = false, Reason = HostingReason.Manual }).Events);
+            events.AddRange(_game.ApplySystem(new SetHostingInput { Seat = seat.Seat, Hosted = false, Reason = HostingReason.Manual }).Events);
 
         c.Session.Send(new IntentResp { Error = ErrorCode.Ok }, c.ReqId);
         await CommitAsync(events);
@@ -209,7 +210,7 @@ public sealed class GameRoom
             seat.Timeouts++;
             _log.LogInformation("对局 {GameId} 座位 {Seat} 超时（连续 {Count} 次）", GameId, seat.Seat, seat.Timeouts);
             if (seat.Timeouts >= _settings.TimeoutsToHost && !state.Players[seat.Seat].Hosted)
-                events.AddRange(_engine.ApplySystem(state, new SetHostingInput { Seat = seat.Seat, Hosted = true, Reason = HostingReason.Timeout }).Events);
+                events.AddRange(_game.ApplySystem(new SetHostingInput { Seat = seat.Seat, Hosted = true, Reason = HostingReason.Timeout }).Events);
         }
         await CommitAsync(events);
     }
@@ -238,7 +239,7 @@ public sealed class GameRoom
         });
         foreach (var intent in candidates)
         {
-            var r = _engine.Apply(state, pending.Seat, intent);
+            var r = _game.Apply(pending.Seat, intent);
             if (r.IsOk) return r.Events;
             _log.LogWarning("对局 {GameId} 座位 {Seat} 代打 {Intent} 不合法：{Error}", GameId, pending.Seat, intent.GetType().Name, r.Error);
         }
@@ -259,8 +260,8 @@ public sealed class GameRoom
     {
         var state = _state!;
         var events = new List<GameEvent>();
-        events.AddRange(_engine.ApplySystem(state, new SetOnlineInput { Seat = seat.Seat, Online = false }).Events);
-        events.AddRange(_engine.ApplySystem(state, new SetHostingInput { Seat = seat.Seat, Hosted = true, Reason = HostingReason.Disconnected }).Events);
+        events.AddRange(_game.ApplySystem(new SetOnlineInput { Seat = seat.Seat, Online = false }).Events);
+        events.AddRange(_game.ApplySystem(new SetHostingInput { Seat = seat.Seat, Hosted = true, Reason = HostingReason.Disconnected }).Events);
 
         seat.HoldTimer?.Dispose();
         var version = ++seat.HoldVersion;
@@ -314,8 +315,8 @@ public sealed class GameRoom
 
         if (_over) return;
         var events = new List<GameEvent>();
-        events.AddRange(_engine.ApplySystem(state, new SetOnlineInput { Seat = seat.Seat, Online = true }).Events);
-        events.AddRange(_engine.ApplySystem(state, new SetHostingInput { Seat = seat.Seat, Hosted = false, Reason = HostingReason.Reconnected }).Events);
+        events.AddRange(_game.ApplySystem(new SetOnlineInput { Seat = seat.Seat, Online = true }).Events);
+        events.AddRange(_game.ApplySystem(new SetHostingInput { Seat = seat.Seat, Hosted = false, Reason = HostingReason.Reconnected }).Events);
         await CommitAsync(events);
     }
 
@@ -351,10 +352,18 @@ public sealed class GameRoom
 
         ScheduleNextAction(now, budgetMs);
 
+        // 结束：先释放玩家（客户端收到 GameOver 后可以立即开始下一局），再广播，最后写战绩
+        var justEnded = state.Phase == Phase.GameOver && !_over;
+        if (justEnded)
+        {
+            Volatile.Write(ref _over, true);
+            _manager.OnGameOver(this);
+        }
+
         foreach (var seat in _seats)
             seat.Session?.Send(new GameEventsPush { GameId = GameId, Events = Visibility.RedactAll(events, seat.Seat) });
 
-        if (state.Phase == Phase.GameOver && !_over) await OnGameOverAsync();
+        if (justEnded) await OnGameOverAsync();
     }
 
     private void ScheduleNextAction(DateTimeOffset now, int budgetMs)
@@ -387,7 +396,6 @@ public sealed class GameRoom
     private async Task OnGameOverAsync()
     {
         var state = _state!;
-        Volatile.Write(ref _over, true);
         _actionTimer?.Dispose();
         _actionTimer = null;
 
@@ -399,6 +407,7 @@ public sealed class GameRoom
             EndedAt = _time.GetUtcNow(),
             TotalRounds = state.Round,
             Reason = state.EndReason?.ToString() ?? "",
+            Replay = MessagePackSerializer.Serialize(_game.Replay, ProtocolSerializer.Options),
         };
         foreach (var r in state.Rankings ?? new List<RankEntry>())
         {
@@ -419,8 +428,7 @@ public sealed class GameRoom
             _log.LogError(ex, "对局 {GameId} 写战绩失败", GameId);
         }
 
-        // 玩家可以立即开始下一局；房间保留一段时间供重连查看结算
-        _manager.OnGameOver(this);
+        // 房间保留一段时间供重连查看结算
         _destroyTimer = _time.CreateTimer(_ => Post(new DestroyCmd()), null, _settings.RoomKeepAfterGameOver, Timeout.InfiniteTimeSpan);
     }
 

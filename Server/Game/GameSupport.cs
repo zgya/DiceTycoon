@@ -27,7 +27,7 @@ public static class AnimBudget
             if (e is PlayerMovedEvent moved && moved.Path != null && settings.AnimBudgetMs.TryGetValue(MoveStepKey, out var step))
                 total += step * moved.Path.Count;
         }
-        return Math.Min(total, settings.AnimBudgetCapMs);
+        return (int)(Math.Min(total, settings.AnimBudgetCapMs) * settings.AnimBudgetScale);
     }
 }
 
