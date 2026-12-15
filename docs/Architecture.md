@@ -333,10 +333,10 @@ public interface IPlayerAgent {
 ### 7.1 工程结构（Client/Assets）
 | 位置 | 内容 |
 |---|---|
-| `Scripts/`（程序集 `DiceTycoon.Client`） | `Core/`（App 服务定位、AppSettings、ConfigBundle）、`Net/`（NetClient）、`Services/`（MatchService、GameSession）、`AssetLoading/`、`UI/`、`Scenes/` |
+| `Scripts/`（程序集 `DiceTycoon.Client`） | `Core/`（App 服务定位、AppSettings、ConfigBundle）、`Net/`（NetClient）、`Services/`（MatchService、GameSession）、`Presentation/`（EventPlayer、Tween、事件表现）、`Board/`（棋盘、棋子、镜头）、`AssetLoading/`、`UI/`、`Scenes/` |
 | `Scripts/Editor/`（`DiceTycoon.Client.Editor`） | `UIBuilder`：菜单 **Tools/Build UI** |
 | `Tests/PlayMode/` | 联网 PlayMode 测试（需要本机服务器） |
-| `Prefabs/UI/`、`Scenes/`、`Resources/ConfigBundle.asset` | **由 Tools/Build UI 生成**，不要手改；改布局就改 `UIBuilder` 再重新生成 |
+| `Prefabs/UI/`、`Prefabs/Board/`（Tile、Pawn）、`Scenes/`、`Resources/ConfigBundle.asset` | **由 Tools/Build UI 生成**，不要手改；改布局就改 `UIBuilder` 再重新生成 |
 
 第三方：UniTask 2.5.11、NativeWebSocket（upm 分支，固定提交）走 `Packages/manifest.json` 的 git 地址；MessagePack 走 NuGetForUnity；DOTween 需手动从 Asset Store 导入（提示词⑧开始用，目前代码不依赖它）。
 
@@ -365,6 +365,32 @@ public interface IPlayerAgent {
   2. `Resources/GameRes/<类别>/<资源名>`（例如 `GameRes/ui/ui_common_button_01.png`，导入类型设为 Sprite）
 - 生成的所有图片都挂 `ArtImage`（资源名 + 纯色占位）。找不到资源就保持纯色；放入同名正式图后自动替换，不用改 Prefab。
 - 文字暂用内置 `LegacyRuntime.ttf`（动态字体，中文走系统字体回退），以后整体换成 TextMeshPro 加中文字体资源。
+- 世界空间的图片（格子、棋子、棋盘底图）挂 `ArtSprite`，机制与 `ArtImage` 相同。占位形状（菱形、圆、方块）在运行时生成；正式图按宽度对齐占位尺寸。
+
+### 7.5 棋盘与事件播放（EventPlayer）
+- **两份场面模型**：
+  - `GameSession.Game` 是最新的服务器状态，收到事件就应用；
+  - `EventPlayer.Presented` 是"已经播放到的场面"，界面（棋盘、HUD）一律按它显示。
+  - 两者都是 `ClientGame`，都只应用事件、不运行规则。
+- **播放流程**：
+  1. 事件按 seq 入队；
+  2. 对每个事件调用对应的 `IEventPresenter.PresentAsync(e, model, ct)`，此时 model 还停在事件之前；
+  3. 播放结束后把事件应用到 `Presented`，并触发 `EventFinished`，界面按新场面幂等同步（`BoardView.SyncFrom`）。
+  
+  动画只负责过程，最终画面由同步保证；没有登记表现的事件直接应用。
+- **加速**：积压超过 3 个开始加速（最高 ×4）；超过 40 个直接跳过动画（`Tween.Instant`）。单个表现最长 10 秒，超时会跳过，但事件照常应用。
+- **快照**（重连或断档）：取消当前动画、清空队列，用快照副本重建 `Presented` 并触发 `Rebuilt`，界面整体重建（正在动画中的棋子也强制放到位）。`ClientGame` 会原地修改快照，所以交出去前要用 `GameSession.CloneSnapshot()` 复制一份。
+- **输入锁**：`EventPlayer.InputLocked` 在播放中或队列非空时为 true，提示词⑩的操作界面据此决定能否操作。
+- **跨场景**：`EventPlayer` 常驻在 `App` 上。Game 场景 `Attach(presenters)` 后开始播放，卸载时 `Detach`。切场景期间事件留在队列里。
+- **时长**：在配表 `animBudgetMs` 的预算以内：骰子 0.75 秒加落定（预算 1200ms），每格 0.2 秒（预算 250ms）。服务器按预算等待，所以正常情况下不会积压。
+- **补间**：全部走 `Presentation/Tween`（目前用 UniTask 实现，以后接 DOTween 只改这一个文件），并受全局 `Speed`、`Instant` 控制。
+- **棋盘**：
+  - 格子坐标来自 `TbTile.gridX/gridY`（9×9 方环），按 2.5D 等距投影换算：`x = (gx−gy)·W/2`，`y = (gx+gy)·H/2`，W=2、H=1，棋盘中心在原点。投影后棋子在屏幕上顺时针前进。
+  - 排序：越靠下越后画；格子整体在棋子下面；棋子跳起时按地面位置排序。
+- **镜头**（`BoardCamera`，正交）：
+  - 双指缩放、单指拖拽（编辑器里用滚轮和鼠标拖拽）；
+  - 平滑跟随当前玩家或移动中的棋子；
+  - 手动操作后 4 秒内不自动跟随，轮到新玩家时立即恢复。
 
 ---
 

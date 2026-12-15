@@ -2,6 +2,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using DiceTycoon.Client.AssetLoading;
 using DiceTycoon.Client.Net;
+using DiceTycoon.Client.Presentation;
 using DiceTycoon.Client.Services;
 using DiceTycoon.Config;
 using DiceTycoon.Shared.Protocol;
@@ -31,6 +32,8 @@ namespace DiceTycoon.Client.Core
         public static IAssetService Assets { get; private set; }
         public static MatchService Match { get; private set; }
         public static GameSession Session { get; private set; }
+        /// <summary>对局事件播放器（表现层）：跟随 GameSession，跨场景保留队列</summary>
+        public static EventPlayer Player { get; private set; }
 
         public static void EnsureInitialized()
         {
@@ -47,6 +50,14 @@ namespace DiceTycoon.Client.Core
             Net = root.AddComponent<NetClient>();
             Match = new MatchService(Net);
             Session = new GameSession(Net, Tables, Match);
+            Player = new EventPlayer(Tables) { ResyncSource = Session.CloneSnapshot };
+            // 新对局从空场面开始；重连拿到快照时整体重建；之后的事件依次入队播放
+            Session.Entered += () =>
+            {
+                if (Session.Game != null && !Session.Game.Started) Player.Reset(Session.MySeat);
+            };
+            Session.Resynced += () => Player.Resync(Session.CloneSnapshot());
+            Session.EventsApplied += Player.Enqueue;
             IsInitialized = true;
         }
 
@@ -79,6 +90,7 @@ namespace DiceTycoon.Client.Core
             Assets = null;
             Match = null;
             Session = null;
+            Player = null;
         }
     }
 }

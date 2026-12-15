@@ -1,6 +1,7 @@
 using System.IO;
 using System.Linq;
 using DiceTycoon.Client.AssetLoading;
+using DiceTycoon.Client.Board;
 using DiceTycoon.Client.Core;
 using DiceTycoon.Client.Scenes;
 using DiceTycoon.Client.UI;
@@ -21,12 +22,18 @@ namespace DiceTycoon.Client.Editor
     public static class UIBuilder
     {
         private const string PrefabDir = "Assets/Prefabs/UI";
+        private const string BoardPrefabDir = "Assets/Prefabs/Board";
         private const string SceneDir = "Assets/Scenes";
         private const string ResourcesDir = "Assets/Resources";
 
         [MenuItem("Tools/Build UI", priority = 0)]
         public static void BuildAll()
         {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                EditorUtility.DisplayDialog("Build UI", "运行中不能生成场景，请先停止 Play 再执行。", "好");
+                return;
+            }
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
             try
             {
@@ -51,6 +58,11 @@ namespace DiceTycoon.Client.Editor
         [MenuItem("Tools/Rebuild Config Bundle", priority = 1)]
         public static void BuildConfigBundle()
         {
+            if (EditorApplication.isPlaying)
+            {
+                Debug.LogWarning("[Build UI] 运行中不能生成 ConfigBundle，请先停止 Play");
+                return;
+            }
             EnsureFolder(ResourcesDir);
             var path = $"{ResourcesDir}/{ConfigBundle.ResourcePath}.asset";
             var bundle = AssetDatabase.LoadAssetAtPath<ConfigBundle>(path);
@@ -77,7 +89,7 @@ namespace DiceTycoon.Client.Editor
 
         private sealed class Prefabs
         {
-            public GameObject Boot, Lobby, Settings, Matching, CharSelect, Toast, Banner, GameHud;
+            public GameObject Boot, Lobby, Settings, Matching, CharSelect, Toast, Banner, GameHud, Tile, Pawn;
         }
 
         private static Prefabs BuildPrefabs()
@@ -93,6 +105,8 @@ namespace DiceTycoon.Client.Editor
                 Toast = Save(BuildToast(), "Toast"),
                 Banner = Save(BuildConnectionBanner(), "ConnectionBanner"),
                 GameHud = Save(BuildGameHud(), "GameHud"),
+                Tile = SaveWorld(BuildTile(), "Tile"),
+                Pawn = SaveWorld(BuildPawn(), "Pawn"),
             };
         }
 
@@ -313,12 +327,174 @@ namespace DiceTycoon.Client.Editor
         private static GameObject BuildGameHud()
         {
             var root = Root("GameHud");
-            Fill(F.CreateImage("Background", root, "ui_game_bg_01", UITheme.Background));
-            At(F.CreateText("Title", root, "等待对局开始…", 56, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -40, 1600, 80);
-            At(F.CreateText("Info", root, "", UITheme.FontNormal, UITheme.Text, TextAnchor.UpperLeft), F.Center, 0, 0, 1600, 700);
-            var back = At(F.CreateButton("BackButton", root, "返回大厅", "ui_common_button_01", UITheme.Primary, UITheme.FontLarge), F.Bottom, 0, 60, 420, 120);
-            back.gameObject.SetActive(false);
+            var hud = root.gameObject.AddComponent<GameHud>();
+
+            // 顶部：玩家卡
+            var cards = F.CreateRect("PlayerCards", root);
+            F.Place(cards, F.Top, new Vector2(0, -14), new Vector2(1400, 130));
+            F.AddHorizontal(cards.gameObject, 30);
+            hud.playerCards = new PlayerCardView[3];
+            for (var i = 0; i < 3; i++) hud.playerCards[i] = BuildPlayerCard(cards, i);
+
+            hud.roundText = At(F.CreateText("Round", root, "", 30, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 24, -158, 600, 48);
+            hud.roundText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.7f);
+            hud.overviewButton = At(F.CreateButton("OverviewButton", root, "全图", "ui_common_button_02", UITheme.Secondary, 32), F.TopRight, -24, -24, 200, 84);
+            hud.speedText = At(F.CreateText("Speed", root, "", 24, UITheme.Highlight, TextAnchor.MiddleRight), F.TopRight, -24, -116, 360, 40);
+
+            // 底部状态行
+            var infoBar = At(F.CreateImage("InfoBar", root, "ui_game_infobar_01", UITheme.PanelDark), F.Bottom, 0, 20, 1500, 70);
+            hud.infoText = F.CreateText("Info", infoBar.transform, "", 30, UITheme.Text);
+            Fill(hud.infoText, 20, 4, 20, 4);
+
+            // 骰子
+            hud.dice = BuildDice(root);
+
+            // 横幅
+            var banner = At(F.CreateImage("Banner", root, "ui_game_banner_01", UITheme.PanelDark), F.Center, 0, 140, 900, 140);
+            hud.banner = banner.gameObject.AddComponent<CanvasGroup>();
+            hud.banner.blocksRaycasts = false;
+            hud.bannerText = F.CreateText("Text", banner.transform, "", 64, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(hud.bannerText);
+
+            // 飘字层
+            var floatRoot = F.CreateRect("FloatText", root);
+            F.Stretch(floatRoot);
+            var layer = floatRoot.gameObject.AddComponent<FloatTextLayer>();
+            var tpl = F.CreateText("Template", floatRoot, "+1000", 40, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            F.Place(tpl.rectTransform, F.Center, Vector2.zero, new Vector2(600, 60));
+            var outline = tpl.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.8f);
+            outline.effectDistance = new Vector2(2, -2);
+            layer.template = tpl;
+            hud.floatText = layer;
+
+            hud.backButton = At(F.CreateButton("BackButton", root, "返回大厅", "ui_common_button_01", UITheme.Primary, UITheme.FontNormal), F.BottomRight, -30, 110, 320, 100);
+            hud.backButton.gameObject.SetActive(false);
             return root.gameObject;
+        }
+
+        private static PlayerCardView BuildPlayerCard(Transform parent, int seat)
+        {
+            var card = F.CreateRect("Player" + seat, parent);
+            card.sizeDelta = new Vector2(440, 130);
+            var view = card.gameObject.AddComponent<PlayerCardView>();
+            var frame = F.CreateImage("TurnFrame", card, "ui_game_turnframe_01", UITheme.Highlight);
+            Fill(frame, -6, -6, -6, -6);
+            frame.gameObject.SetActive(false);
+            view.turnFrame = frame.gameObject;
+            Fill(F.CreateImage("Background", card, "ui_game_playercard_01", UITheme.PanelDark));
+            view.colorBar = F.CreateImage("ColorBar", card, null, UITheme.Primary);
+            var bar = view.colorBar.rectTransform;
+            bar.anchorMin = new Vector2(0, 0);
+            bar.anchorMax = new Vector2(0, 1);
+            bar.pivot = new Vector2(0, 0.5f);
+            bar.anchoredPosition = Vector2.zero;
+            bar.sizeDelta = new Vector2(12, 0);
+            view.avatar = At(F.CreateImage("Avatar", card, null, UITheme.Disabled), F.Left, 24, 0, 96, 96).gameObject.AddComponent<ArtImage>();
+            view.nameText = At(F.CreateText("Name", card, "玩家", 28, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 134, 38, 290, 40);
+            view.cashText = At(F.CreateText("Cash", card, "¥ 0", 36, UITheme.Highlight, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 134, 0, 290, 44);
+            view.statusText = At(F.CreateText("Status", card, "", 22, UITheme.TextDim, TextAnchor.MiddleLeft), F.Left, 134, -38, 290, 34);
+            var badge = At(F.CreateImage("AiBadge", card, "ui_common_aibadge_01", UITheme.AiBadge), F.TopRight, -10, -10, 70, 40);
+            Fill(F.CreateText("Label", badge.transform, "AI", 24, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold));
+            badge.gameObject.SetActive(false);
+            view.aiBadge = badge.gameObject;
+            var mask = F.CreateImage("BankruptMask", card, null, UITheme.Mask);
+            Fill(mask);
+            Fill(F.CreateText("Label", mask.transform, "破产", 40, UITheme.Danger, TextAnchor.MiddleCenter, FontStyle.Bold));
+            mask.gameObject.SetActive(false);
+            view.bankruptMask = mask.gameObject;
+            return view;
+        }
+
+        private static DiceView BuildDice(Transform parent)
+        {
+            var root = F.CreateRect("Dice", parent);
+            F.Place(root, F.Bottom, new Vector2(0, 104), new Vector2(560, 190));
+            var view = root.gameObject.AddComponent<DiceView>();
+            view.group = root.gameObject.AddComponent<CanvasGroup>();
+            view.group.blocksRaycasts = false;
+            var row = F.CreateRect("Row", root);
+            F.Place(row, F.Top, Vector2.zero, new Vector2(560, 130));
+            F.AddHorizontal(row.gameObject, 30);
+            view.dice = new RectTransform[3];
+            view.faces = new Text[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var die = F.CreateImage("Die" + i, row, "ui_game_dice_01", new Color32(0xFF, 0xFC, 0xF5, 0xFF));
+                die.rectTransform.sizeDelta = new Vector2(120, 120);
+                view.dice[i] = die.rectTransform;
+                view.faces[i] = F.CreateText("Face", die.transform, "6", 76, new Color32(0x33, 0x33, 0x33, 0xFF), TextAnchor.MiddleCenter, FontStyle.Bold);
+                Fill(view.faces[i]);
+            }
+            view.totalText = At(F.CreateText("Total", root, "", 30, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold), F.Bottom, 0, 6, 560, 46);
+            var outline = view.totalText.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.8f);
+            return view;
+        }
+
+        // ================= 棋盘物体（世界空间） =================
+
+        private static GameObject SaveWorld(GameObject root, string name)
+        {
+            EnsureFolder(BoardPrefabDir);
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, $"{BoardPrefabDir}/{name}.prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
+        }
+
+        private static T WorldChild<T>(string name, Transform parent, Vector3 localPos) where T : Component
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            return go.AddComponent<T>();
+        }
+
+        private static ArtSprite WorldArt(string name, Transform parent, Vector3 localPos)
+        {
+            WorldChild<SpriteRenderer>(name, parent, localPos);
+            return parent.Find(name).gameObject.AddComponent<ArtSprite>();
+        }
+
+        private static TextMesh WorldText(string name, Transform parent, Vector3 localPos, string text, float charSize, Color color, FontStyle style)
+        {
+            var tm = WorldChild<TextMesh>(name, parent, localPos);
+            tm.font = F.DefaultFont;
+            tm.GetComponent<MeshRenderer>().sharedMaterial = F.DefaultFont.material;
+            tm.text = text;
+            tm.fontSize = 48;
+            tm.characterSize = charSize;
+            tm.anchor = TextAnchor.MiddleCenter;
+            tm.alignment = TextAlignment.Center;
+            tm.fontStyle = style;
+            tm.color = color;
+            return tm;
+        }
+
+        private static GameObject BuildTile()
+        {
+            var root = new GameObject("Tile");
+            var view = root.AddComponent<TileView>();
+            view.highlight = WorldChild<SpriteRenderer>("Highlight", root.transform, Vector3.zero);
+            view.baseSprite = WorldArt("Base", root.transform, Vector3.zero);
+            view.groupBand = WorldArt("GroupBand", root.transform, new Vector3(0, 0.26f, 0));
+            view.ownerMark = WorldArt("OwnerMark", root.transform, new Vector3(0.55f, 0.02f, 0));
+            view.building = WorldArt("Building", root.transform, new Vector3(-0.55f, -0.02f, 0));
+            view.label = WorldText("Label", root.transform, new Vector3(0, -0.26f, 0), "格子", 0.035f, new Color32(0x3A, 0x30, 0x28, 0xFF), FontStyle.Bold);
+            return root;
+        }
+
+        private static GameObject BuildPawn()
+        {
+            var root = new GameObject("Pawn");
+            var view = root.AddComponent<PawnView>();
+            view.shadow = WorldChild<SpriteRenderer>("Shadow", root.transform, Vector3.zero);
+            var bodyRoot = new GameObject("BodyRoot").transform;
+            bodyRoot.SetParent(root.transform, false);
+            view.bodyRoot = bodyRoot;
+            view.body = WorldArt("Body", bodyRoot, new Vector3(0, 0.32f, 0));
+            view.label = WorldText("Label", bodyRoot, new Vector3(0, 0.32f, 0), "棋", 0.06f, Color.white, FontStyle.Bold);
+            return root;
         }
 
         // ================= 场景 =================
@@ -352,16 +528,34 @@ namespace DiceTycoon.Client.Editor
                 SaveScene(scene, SceneNames.Lobby);
             }
 
-            // Game（占位，提示词⑧加入棋盘）
+            // Game：棋盘（世界空间）+ HUD
             {
                 var (scene, canvas) = NewUIScene();
-                var hud = Place(p.GameHud, canvas);
-                var ctrl = new GameObject("GameController").AddComponent<GameController>();
-                ctrl.titleText = hud.transform.Find("Title").GetComponent<Text>();
-                ctrl.infoText = hud.transform.Find("Info").GetComponent<Text>();
-                ctrl.backButton = hud.transform.Find("BackButton").GetComponent<Button>();
+                var cam = Object.FindObjectOfType<Camera>();
+                cam.orthographicSize = 5.5f;
+                cam.backgroundColor = new Color32(0x9C, 0xC9, 0xE8, 0xFF);
+                var boardCamera = cam.gameObject.AddComponent<BoardCamera>();
+
+                var boardGo = new GameObject("Board");
+                var board = boardGo.AddComponent<BoardView>();
+                board.background = WorldArt("Background", boardGo.transform, Vector3.zero);
+                board.tilesRoot = new GameObject("Tiles").transform;
+                board.tilesRoot.SetParent(boardGo.transform, false);
+                board.pawnsRoot = new GameObject("Pawns").transform;
+                board.pawnsRoot.SetParent(boardGo.transform, false);
+                board.tilePrefab = p.Tile.GetComponent<TileView>();
+                board.pawnPrefab = p.Pawn.GetComponent<PawnView>();
+
+                var hud = Place(p.GameHud, canvas).GetComponent<GameHud>();
+                hud.floatText.worldCamera = cam;
                 Place(p.Banner, canvas);
-                ctrl.toast = Place(p.Toast, canvas).GetComponent<ToastView>();
+                var toast = Place(p.Toast, canvas).GetComponent<ToastView>();
+
+                var ctrl = new GameObject("GameController").AddComponent<GameController>();
+                ctrl.board = board;
+                ctrl.boardCamera = boardCamera;
+                ctrl.hud = hud;
+                ctrl.toast = toast;
                 SaveScene(scene, SceneNames.Game);
             }
 

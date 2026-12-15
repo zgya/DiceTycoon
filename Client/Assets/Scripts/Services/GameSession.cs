@@ -55,6 +55,15 @@ namespace DiceTycoon.Client.Services
             return resp.Error;
         }
 
+        /// <summary>当前场面快照的深拷贝（ClientGame 会原地修改快照，交给别人前必须复制）</summary>
+        public GameSnapshot CloneSnapshot()
+        {
+            var snap = Game?.Snapshot;
+            if (snap == null) return null;
+            var bytes = MessagePack.MessagePackSerializer.Serialize(snap, ProtocolSerializer.Options);
+            return MessagePack.MessagePackSerializer.Deserialize<GameSnapshot>(bytes, ProtocolSerializer.Options);
+        }
+
         /// <summary>离开对局（结束后回大厅）</summary>
         public void Leave()
         {

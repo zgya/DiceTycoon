@@ -154,6 +154,34 @@ namespace DiceTycoon.Client.AssetLoading
             }
         }
 
+        private static Sprite _diamond, _circle, _square;
+
+        /// <summary>2:1 菱形（等距格子），宽 1 个世界单位</summary>
+        public static Sprite Diamond => _diamond != null ? _diamond : (_diamond = MakeShape("placeholder_diamond", 128, 64, (x, y) =>
+            Mathf.Abs(x - 0.5f) * 2 + Mathf.Abs(y - 0.5f) * 2 <= 1f, 128));
+
+        /// <summary>圆形，直径 1 个世界单位</summary>
+        public static Sprite Circle => _circle != null ? _circle : (_circle = MakeShape("placeholder_circle", 64, 64, (x, y) =>
+            (x - 0.5f) * (x - 0.5f) + (y - 0.5f) * (y - 0.5f) <= 0.25f, 64));
+
+        /// <summary>方形，边长 1 个世界单位，轴心在底边中点（适合“建筑”这类从地面长高的东西）</summary>
+        public static Sprite Square => _square != null ? _square : (_square = MakeShape("placeholder_square", 16, 16, (x, y) => true, 16, new Vector2(0.5f, 0f)));
+
+        /// <param name="inside">参数为 0~1 的归一化坐标</param>
+        private static Sprite MakeShape(string name, int w, int h, System.Func<float, float, bool> inside, float ppu, Vector2? pivot = null)
+        {
+            var tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { name = name, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var pixels = new Color32[w * h];
+            for (var y = 0; y < h; y++)
+            for (var x = 0; x < w; x++)
+                pixels[y * w + x] = inside((x + 0.5f) / w, (y + 0.5f) / h) ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+            tex.SetPixels32(pixels);
+            tex.Apply();
+            var sprite = Sprite.Create(tex, new Rect(0, 0, w, h), pivot ?? new Vector2(0.5f, 0.5f), ppu);
+            sprite.name = name;
+            return sprite;
+        }
+
         /// <summary>按名字散列出一个柔和的颜色</summary>
         public static Color ColorFor(string name)
         {

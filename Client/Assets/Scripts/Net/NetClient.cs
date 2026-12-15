@@ -68,7 +68,6 @@ namespace DiceTycoon.Client.Net
         private int _reconnectLoopId;
         private double _lastReceiveTime;
         private double _lastHeartbeatTime;
-        private System.Random _jitter = new System.Random();
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
@@ -240,7 +239,7 @@ namespace DiceTycoon.Client.Net
             var token = _lifetime.Token;
             while (_autoReconnect && loopId == _reconnectLoopId && !token.IsCancellationRequested)
             {
-                var delay = Backoff.GetDelay(ReconnectAttempts, Options.BackoffBase, Options.BackoffMax, (float)_jitter.NextDouble());
+                var delay = Backoff.GetDelay(ReconnectAttempts, Options.BackoffBase, Options.BackoffMax, UnityEngine.Random.value);
                 ReconnectAttempts++;
                 try
                 {
@@ -316,7 +315,8 @@ namespace DiceTycoon.Client.Net
             var timeout = timeoutSeconds > 0 ? timeoutSeconds : Options.RequestTimeout;
             using (var cts = CancellationTokenSource.CreateLinkedTokenSource(ct, _lifetime.Token))
             {
-                cts.CancelAfterSlim(TimeSpan.FromSeconds(timeout), DelayType.Realtime);
+                // 计时器要先于 cts 释放：否则响应先到、cts 已释放后，计时器到点再 Cancel 会抛 ObjectDisposedException
+                using (cts.CancelAfterSlim(TimeSpan.FromSeconds(timeout), DelayType.Realtime))
                 using (cts.Token.Register(() =>
                 {
                     if (!_pending.Remove(reqId)) return;
