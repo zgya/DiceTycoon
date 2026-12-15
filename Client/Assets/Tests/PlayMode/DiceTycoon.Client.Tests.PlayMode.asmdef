@@ -1,0 +1,25 @@
+{
+    "name": "DiceTycoon.Client.Tests.PlayMode",
+    "rootNamespace": "DiceTycoon.Client.Tests",
+    "references": [
+        "DiceTycoon.Client",
+        "DiceTycoon.Shared",
+        "UniTask",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll",
+        "MessagePack.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

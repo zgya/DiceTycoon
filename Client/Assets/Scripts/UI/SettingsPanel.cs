@@ -1,0 +1,58 @@
+using System;
+using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using DiceTycoon.Client.AssetLoading;
+using DiceTycoon.Client.Core;
+using DiceTycoon.Client.Net;
+using DiceTycoon.Client.Services;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DiceTycoon.Client.UI
+{
+    /// <summary>设置：服务器地址（局域网 IP）、昵称</summary>
+    public sealed class SettingsPanel : UIPanel
+    {
+        public InputField serverInput;
+        public InputField nicknameInput;
+        public Text hintText;
+        public Button saveButton;
+        public Button cancelButton;
+        public Button resetButton;
+
+        /// <summary>保存后回调（参数：服务器地址是否改变）</summary>
+        public Action<bool> Saved;
+
+        private void Awake()
+        {
+            saveButton.onClick.AddListener(Save);
+            cancelButton.onClick.AddListener(Hide);
+            resetButton.onClick.AddListener(() => serverInput.text = AppSettings.DefaultServerUrl);
+        }
+
+        public override void Show()
+        {
+            base.Show();
+            serverInput.text = App.Settings.ServerUrl;
+            nicknameInput.text = App.Settings.Nickname;
+            hintText.text = "填写电脑的局域网 IP，例如 192.168.1.5（默认端口 5294），或完整地址 ws://IP:端口/ws";
+            hintText.color = UITheme.TextDim;
+        }
+
+        private void Save()
+        {
+            var url = AppSettings.NormalizeServerUrl(serverInput.text);
+            if (url == null)
+            {
+                hintText.text = "地址格式不正确";
+                hintText.color = UITheme.Danger;
+                return;
+            }
+            var changed = url != App.Settings.ServerUrl;
+            App.Settings.ServerUrl = url;
+            App.Settings.Nickname = nicknameInput.text;
+            Hide();
+            Saved?.Invoke(changed);
+        }
+    }
+}

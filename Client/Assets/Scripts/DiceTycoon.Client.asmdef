@@ -1,0 +1,19 @@
+{
+    "name": "DiceTycoon.Client",
+    "rootNamespace": "DiceTycoon.Client",
+    "references": [
+        "DiceTycoon.Shared",
+        "UniTask",
+        "endel.nativewebsocket",
+        "UnityEngine.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

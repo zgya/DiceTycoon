@@ -1,0 +1,100 @@
+using System.Threading;
+using Cysharp.Threading.Tasks;
+using DiceTycoon.Client.Core;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DiceTycoon.Client.AssetLoading
+{
+    /// <summary>
+    /// 带资源名的图片：启动时通过 AssetService 按名字加载 Sprite；找不到就保持纯色占位。
+    /// Tools/Build UI 生成的所有图片都挂这个组件，以后放入同名正式图即可替换。
+    /// </summary>
+    [RequireComponent(typeof(Image))]
+    [DisallowMultipleComponent]
+    public sealed class ArtImage : MonoBehaviour
+    {
+        [SerializeField] private string artName;
+        [Tooltip("找不到资源时的纯色")]
+        [SerializeField] private Color placeholderColor = Color.gray;
+
+        private string _loadedName;
+        private CancellationTokenSource _cts;
+        private bool _started;
+
+        public string ArtName => artName;
+
+        public void Setup(string name, Color placeholder)
+        {
+            artName = name;
+            placeholderColor = placeholder;
+        }
+
+        private void Start()
+        {
+            _started = true;
+            Refresh();
+        }
+
+        /// <summary>换一个资源名（例如角色头像随数据变化）</summary>
+        public void SetArt(string name, Color? placeholder = null)
+        {
+            // 每帧刷新界面时会重复调用，相同参数不重新加载
+            if (_started && name == artName && (!placeholder.HasValue || placeholder.Value == placeholderColor)) return;
+            artName = name;
+            if (placeholder.HasValue) placeholderColor = placeholder.Value;
+            if (_started) Refresh();
+        }
+
+        private void Refresh()
+        {
+            _cts?.Cancel();
+            ReleaseLoaded();
+            var image = GetComponent<Image>();
+            // 没有 Sprite 的 Image 直接画纯色
+            image.sprite = null;
+            image.type = Image.Type.Simple;
+            image.color = placeholderColor;
+            if (string.IsNullOrEmpty(artName) || !App.IsInitialized) return;
+            _cts = new CancellationTokenSource();
+            LoadAsync(artName, _cts.Token).Forget();
+        }
+
+        private async UniTaskVoid LoadAsync(string name, CancellationToken ct)
+        {
+            Sprite sprite;
+            try
+            {
+                sprite = await App.Assets.LoadSpriteAsync(name, ct);
+            }
+            catch (System.OperationCanceledException)
+            {
+                return;
+            }
+            if (sprite == null) return;
+            if (this == null || ct.IsCancellationRequested || name != artName)
+            {
+                App.Assets.Release(name);
+                return;
+            }
+            _loadedName = name;
+            var image = GetComponent<Image>();
+            image.sprite = sprite;
+            image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            image.color = Color.white;
+        }
+
+        private void ReleaseLoaded()
+        {
+            if (_loadedName == null) return;
+            if (App.IsInitialized) App.Assets.Release(_loadedName);
+            _loadedName = null;
+        }
+
+        private void OnDestroy()
+        {
+            _cts?.Cancel();
+            ReleaseLoaded();
+        }
+    }
+}

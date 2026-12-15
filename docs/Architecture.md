@@ -330,6 +330,42 @@ public interface IPlayerAgent {
 - `AssetService`：按资源名加载 Sprite/AudioClip，接口按以后替换为 YooAsset 设计。
 - 客户端**不运行规则**，只读取配表数据用于显示（地名、价格、租金表）。
 
+### 7.1 工程结构（Client/Assets）
+| 位置 | 内容 |
+|---|---|
+| `Scripts/`（程序集 `DiceTycoon.Client`） | `Core/`（App 服务定位、AppSettings、ConfigBundle）、`Net/`（NetClient）、`Services/`（MatchService、GameSession）、`AssetLoading/`、`UI/`、`Scenes/` |
+| `Scripts/Editor/`（`DiceTycoon.Client.Editor`） | `UIBuilder`：菜单 **Tools/Build UI** |
+| `Tests/PlayMode/` | 联网 PlayMode 测试（需要本机服务器） |
+| `Prefabs/UI/`、`Scenes/`、`Resources/ConfigBundle.asset` | **由 Tools/Build UI 生成**，不要手改；改布局就改 `UIBuilder` 再重新生成 |
+
+第三方：UniTask 2.5.11、NativeWebSocket（upm 分支，固定提交）走 `Packages/manifest.json` 的 git 地址；MessagePack 走 NuGetForUnity；DOTween 需手动从 Asset Store 导入（提示词⑧开始用，目前代码不依赖它）。
+
+### 7.2 启动与场景
+- `Boot` → `App.EnsureInitialized()`（加载配表、创建常驻 `App` 物体上的 `NetClient`、`MatchService`、`GameSession`）→ `Lobby` → `Game`。
+- 直接运行 Lobby/Game 场景也会按需初始化。
+- 配表 `.bytes` 在 Shared 包里，包内资源只有被引用才会打包，所以由 `Resources/ConfigBundle` 统一引用。
+- Canvas：Screen Space Overlay，CanvasScaler 参考分辨率 1920×1080，按宽度匹配（match = 0）。
+
+### 7.3 Net（`NetClient`）
+- 状态：`Offline → Connecting → LoggingIn → Online`。登录成功后，意外断线进入 `Reconnecting`。
+- NativeWebSocket 的消息在 `Update` 里 `DispatchMessageQueue`，因此所有回调都在主线程。
+- 请求-响应按 `ReqId` 匹配，同一 ReqId 的 `ErrorPush` 视为失败（抛 `NetException`）。没有对应请求的消息按类型派发给 `On<T>()` 订阅者。
+- 心跳：每 5 秒一次，同时 NTP 式对时（`ServerClock.NowMs`，倒计时都用它）。15 秒收不到任何消息就主动断开重连。
+- 重连：指数退避 0.5s × 2ⁿ，封顶 10s，加 ±20% 抖动。连上后用同一 DeviceId 重新登录，触发 `LoggedIn(isReconnect: true)`：
+  - `GameSession` 收到 `ActiveGameId` 后发 `ReconnectReq(lastSeq)`，应用补发的事件，或用快照重建 `ClientGame`；
+  - `MatchService` 发现自己在排队中，则提示“匹配已取消”（断线时服务器已把玩家移出队列）。
+  - 被踢（`KickedPush`）或重连时登录被拒，则不再重连。
+- `MatchService` 常驻订阅匹配/选角推送：服务器会在 `MatchStartResp` 之前推送 `MatchFound`，所以不能等界面打开才订阅。
+- `GameSession` 跨场景缓存对局事件。正在等 `ReconnectResp` 时收到的推送直接丢弃：它们已经包含在响应里，因为房间是串行处理的。
+
+### 7.4 AssetService 与占位图
+- 资源名就是地址，规则见 CLAUDE.md 规则 9。`IAssetService` 提供异步加载和引用计数释放，以后用 YooAsset 实现同一接口。
+- 现阶段的查找顺序：
+  1. `Resources/AssetCatalog`（直接引用）
+  2. `Resources/GameRes/<类别>/<资源名>`（例如 `GameRes/ui/ui_common_button_01.png`，导入类型设为 Sprite）
+- 生成的所有图片都挂 `ArtImage`（资源名 + 纯色占位）。找不到资源就保持纯色；放入同名正式图后自动替换，不用改 Prefab。
+- 文字暂用内置 `LegacyRuntime.ttf`（动态字体，中文走系统字体回退），以后整体换成 TextMeshPro 加中文字体资源。
+
 ---
 
 ## 8. 时序图：一个完整回合
