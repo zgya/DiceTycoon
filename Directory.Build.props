@@ -1,0 +1,11 @@
+<Project>
+  <PropertyGroup>
+    <!-- 所有工程的 bin/obj 输出到仓库根目录的 artifacts/，
+         避免在 Shared/ 下生成 obj/*.cs 被 Unity 当作源码编译 -->
+    <UseArtifactsOutput>true</UseArtifactsOutput>
+    <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+</Project>

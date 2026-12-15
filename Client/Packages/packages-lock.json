@@ -1,5 +1,18 @@
 {
   "dependencies": {
+    "com.dicetycoon.shared": {
+      "version": "file:../../Shared",
+      "depth": 0,
+      "source": "local",
+      "dependencies": {}
+    },
+    "com.github-glitchenzo.nugetforunity": {
+      "version": "https://github.com/GlitchEnzo/NuGetForUnity.git?path=/src/NuGetForUnity",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "4a2d9c8e6a4f0fa50ecb24ec2d14ae588b1951da"
+    },
     "com.unity.2d.animation": {
       "version": "9.2.0",
       "depth": 1,
@@ -18,8 +31,8 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.unity.2d.common": "6.0.6",
         "com.unity.2d.sprite": "1.0.0",
+        "com.unity.2d.common": "6.0.6",
         "com.unity.mathematics": "1.2.6",
         "com.unity.modules.animation": "1.0.0"
       },
@@ -30,11 +43,11 @@
       "depth": 2,
       "source": "registry",
       "dependencies": {
-        "com.unity.burst": "1.7.3",
         "com.unity.2d.sprite": "1.0.0",
         "com.unity.mathematics": "1.1.0",
+        "com.unity.modules.uielements": "1.0.0",
         "com.unity.modules.animation": "1.0.0",
-        "com.unity.modules.uielements": "1.0.0"
+        "com.unity.burst": "1.7.3"
       },
       "url": "https://packages.unity.cn"
     },
@@ -52,9 +65,9 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {
+        "com.unity.2d.animation": "9.2.0",
         "com.unity.2d.common": "8.1.0",
-        "com.unity.2d.sprite": "1.0.0",
-        "com.unity.2d.animation": "9.2.0"
+        "com.unity.2d.sprite": "1.0.0"
       },
       "url": "https://packages.unity.cn"
     },
@@ -69,8 +82,8 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.unity.2d.common": "8.1.0",
         "com.unity.mathematics": "1.1.0",
+        "com.unity.2d.common": "8.1.0",
         "com.unity.modules.physics2d": "1.0.0"
       },
       "url": "https://packages.unity.cn"
@@ -89,9 +102,9 @@
       "depth": 1,
       "source": "registry",
       "dependencies": {
-        "com.unity.ugui": "1.0.0",
-        "com.unity.2d.tilemap": "1.0.0",
         "com.unity.modules.tilemap": "1.0.0",
+        "com.unity.2d.tilemap": "1.0.0",
+        "com.unity.ugui": "1.0.0",
         "com.unity.modules.jsonserialize": "1.0.0"
       },
       "url": "https://packages.unity.cn"
@@ -242,9 +255,9 @@
       "depth": 0,
       "source": "registry",
       "dependencies": {
-        "com.unity.modules.audio": "1.0.0",
         "com.unity.modules.director": "1.0.0",
         "com.unity.modules.animation": "1.0.0",
+        "com.unity.modules.audio": "1.0.0",
         "com.unity.modules.particlesystem": "1.0.0"
       },
       "url": "https://packages.unity.cn"

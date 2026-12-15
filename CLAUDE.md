@@ -1,0 +1,49 @@
+# DiceTycoon（掷骰大亨）· 项目约定
+
+手机端 3 人联网回合制地产经营桌游。设计文档在 `docs/`：GDD.md（玩法与数值）、EffectSystem.md（效果系统）、Architecture.md（架构与协议）、ConfigTables.md（配表）。开发计划见 `开发计划.md`。
+
+## 目录
+| 目录 | 内容 |
+|---|---|
+| `Shared/` | 纯 C# 规则库：netstandard2.1，**同时是 Unity 本地包**（package.json + DiceTycoon.Shared.asmdef） |
+| `Shared/Config/`、`Shared/Data/` | Luban 生成的代码和数据，**禁止手改** |
+| `Shared/Luban/` | Luban C# 运行时（第三方，来自 luban_examples） |
+| `Shared/Protocol/` | 全部网络消息（MessagePack） |
+| `Shared/Rules/` | 规则引擎、效果系统、AI |
+| `Shared.Tests/` | xUnit |
+| `Server/`、`Server.Tests/` | ASP.NET Core 权威服务器（.NET 10） |
+| `BotClient/`、`Simulator/` | 联网机器人、AI 对打模拟器 |
+| `Tables/` | `Defines/*.xml`（schema，程序维护）、`Datas/*.xlsx`（数据，策划维护）、`gen.bat` |
+| `Client/` | Unity 2022.3 工程 |
+| `tools/` | 脚本；`tools/luban/` 由 `tools/get_luban.ps1` 下载，不进 git |
+
+## 硬性规则
+1. **服务器权威**：客户端只发 Intent，服务器调用 Shared 规则执行，产出带递增 seq 的 GameEvent。客户端不运行规则、不计算结果。
+2. **规则只写在 Shared**，并且 Shared **禁止引用 UnityEngine**。
+3. **Shared 只能用 C# 9**（Unity 2022.3 的上限）：不能用文件范围 namespace、`record struct`、`required`、全局 using、`init`（netstandard2.1 缺 IsExternalInit）、集合表达式等。其他工程（.NET 10）不受限制。
+4. **随机数只能通过可注入的 `IRandom`**（`Shared/Rules/IRandom.cs`）；测试和 Simulator 用 `SeededRandom` 固定种子，保证可复现。不要用 `System.Random`。
+5. **规则改动必须有 xUnit 测试**，先写测试再实现。
+6. **Luban 生成的代码禁止手改**：改 `Tables/Defines/*.xml` 或 `Tables/Datas/*.xlsx`，然后运行 `Tables/gen.bat`。
+7. **消息定义在 `Shared/Protocol`**，新消息必须在 `ProtocolSerializer` 登记；`UnionTag` 和 `Key` 编号只能追加，不能修改。
+8. **中文注释**；提交信息用中文。
+9. **美术资源命名**：`<类别>_<主题>_<名称>_<编号>`，例如 `tile_sunnytown_bakery_01`、`char_maimai_portrait_01`；**只能通过 AssetService 加载**（以后换成 YooAsset）。
+
+## 技术细节
+- **MessagePack v4**：类型标 `[MessagePackObject]`，成员标 `[Key(n)]`；多态用 `[UnionTag(typeof(X), n)]`（netstandard 不支持泛型特性写法）。序列化统一用 `ProtocolSerializer.Options`（`DefaultAot`，兼容 IL2CPP）。源码生成器会在编译期检查错误。
+- **GameEvent** 基类的 `Key(0)` 是 `Seq`，派生类字段从 `Key(1)` 开始。
+- **bin/obj 输出到 `artifacts/`**（`Directory.Build.props` 的 `UseArtifactsOutput`），避免 Unity 把 `Shared/obj/*.cs` 当源码编译。不要删除这个设置。
+- **配表数据**：`Shared/Data/*.bytes` 会复制到引用方输出目录的 `Data/`，用 `ConfigLoader.LoadDefault()` 加载。
+- **Excel 中的效果规则**（多态 bean 写在单元格里）：
+  - 一条规则：`触发器;目标;效果1|效果2;条件1|条件2`，没有条件时省略最后一段（条件必须放在最后，因为空段会被 Luban 忽略）
+  - 多条规则：用 `/` 分隔
+  - 多态 bean：`类型名,参数1,参数2`，例如 `ModifyAmountPercent,-15`、`ChosenOwnProperty,-1,true,false`
+  - 例：`OnBeforeBuy;Self;ModifyAmountPercent,-15;IsSubjectSelf`
+
+## 常用命令
+```bat
+dotnet build DiceTycoon.sln
+dotnet test
+Tables\gen.bat                 :: Excel → Shared/Config + Shared/Data
+dotnet run --project Simulator
+```
+Unity：打开 `Client/`；Shared 以本地包 `com.dicetycoon.shared` 引用（`Client/Packages/manifest.json` 中的 `file:../../Shared`）；MessagePack 通过 NuGetForUnity 安装（`Client/Assets/packages.config`）。

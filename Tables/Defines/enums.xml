@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 枚举定义（程序维护）。字段含义见 docs/ConfigTables.md -->
+<module name="">
+    <enum name="TileType" comment="格子类型">
+        <var name="Start" value="0" comment="起点"/>
+        <var name="Property" value="1" comment="地产"/>
+        <var name="Station" value="2" comment="车站"/>
+        <var name="Chance" value="3" comment="机会"/>
+        <var name="Fate" value="4" comment="命运"/>
+        <var name="Tax" value="5" comment="税务"/>
+        <var name="Jail" value="6" comment="拘留所"/>
+        <var name="GoToJail" value="7" comment="警务亭"/>
+        <var name="Rest" value="8" comment="休息区"/>
+    </enum>
+
+    <enum name="PropertyKind" comment="地产种类">
+        <var name="Land" value="0" comment="普通地产"/>
+        <var name="Station" value="1" comment="车站"/>
+    </enum>
+
+    <enum name="DeckType" comment="牌堆">
+        <var name="Chance" value="0" comment="机会"/>
+        <var name="Fate" value="1" comment="命运"/>
+    </enum>
+
+    <enum name="CardUseMode" comment="卡牌使用方式">
+        <var name="Instant" value="0" comment="即时"/>
+        <var name="HandActive" value="1" comment="手牌·主动"/>
+        <var name="HandAuto" value="2" comment="手牌·自动"/>
+    </enum>
+
+    <enum name="SkillKind" comment="技能类型">
+        <var name="Passive" value="0" comment="被动"/>
+        <var name="Active" value="1" comment="主动"/>
+    </enum>
+
+    <enum name="TriggerType" comment="触发器">
+        <var name="OnUse" value="0"/>
+        <var name="OnDraw" value="1"/>
+        <var name="OnLand" value="2"/>
+        <var name="OnTurnStart" value="3"/>
+        <var name="OnRoundStart" value="4"/>
+        <var name="OnBeforeRoll" value="5"/>
+        <var name="OnPassStart" value="6"/>
+        <var name="OnBeforeBuy" value="7"/>
+        <var name="OnBeforeCollectRent" value="8"/>
+        <var name="OnBeforePayRent" value="9"/>
+        <var name="OnBeforeSentToJail" value="10"/>
+    </enum>
+
+    <enum name="OwnerFilter" comment="格子主人">
+        <var name="Self" value="0"/>
+        <var name="Opponent" value="1"/>
+        <var name="None" value="2"/>
+    </enum>
+
+    <enum name="BuffAttach" comment="Buff 挂载对象">
+        <var name="Player" value="0"/>
+        <var name="Property" value="1"/>
+    </enum>
+
+    <enum name="BuffStack" comment="重复添加 Buff 时">
+        <var name="Refresh" value="0" comment="刷新时长"/>
+        <var name="Stack" value="1" comment="叠加"/>
+        <var name="Ignore" value="2" comment="忽略"/>
+    </enum>
+</module>

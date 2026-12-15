@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 数据表定义（程序维护）。策划只改 Datas/*.xlsx 中的数据。字段含义见 docs/ConfigTables.md -->
+<module name="">
+    <!-- ========== 全局常量 ========== -->
+    <bean name="Constant">
+        <var name="initialCash" type="int"/>
+        <var name="passStartReward" type="int"/>
+        <var name="maxRounds" type="int"/>
+        <var name="playerCount" type="int"/>
+        <var name="diceCount" type="int"/>
+        <var name="diceFaces" type="int"/>
+        <var name="jailSkipTurns" type="int"/>
+        <var name="handLimit" type="int"/>
+        <var name="monopolyRentRate" type="float"/>
+        <var name="sellBuildingRefundRate" type="float"/>
+        <var name="sellLandRefundRate" type="float"/>
+        <var name="maxLevel" type="int"/>
+        <var name="moneyRounding" type="int"/>
+        <var name="turnTimeoutSec" type="int"/>
+        <var name="timeoutsToHost" type="int"/>
+        <var name="matchFillTimeoutSec" type="int"/>
+        <var name="charSelectSec" type="int"/>
+        <var name="reconnectHoldSec" type="int"/>
+        <var name="heartbeatTimeoutSec" type="int"/>
+        <var name="maxMsgPerSec" type="int"/>
+        <var name="deltaReplayMaxEvents" type="int"/>
+        <var name="animBudgetMs" type="(map#sep=,),string,int" comment="事件类型 → 表现时长估算（毫秒）"/>
+        <var name="animBudgetCapMs" type="int"/>
+    </bean>
+    <table name="TbConstant" value="Constant" mode="one" input="constant.xlsx"/>
+
+    <!-- ========== 地图 ========== -->
+    <bean name="MapDef">
+        <var name="id" type="int"/>
+        <var name="name" type="string"/>
+        <var name="desc" type="string"/>
+        <var name="tileCount" type="int"/>
+        <var name="startIndex" type="int"/>
+        <var name="jailIndex" type="int"/>
+        <var name="boardArt" type="string"/>
+        <var name="thumbArt" type="string"/>
+        <var name="bgm" type="string"/>
+        <var name="enabled" type="bool"/>
+        <var name="sortOrder" type="int"/>
+    </bean>
+    <table name="TbMap" value="MapDef" index="id" input="map.xlsx"/>
+
+    <bean name="TileDef">
+        <var name="id" type="int" comment="mapId × 1000 + index"/>
+        <var name="mapId" type="int#ref=TbMap"/>
+        <var name="index" type="int"/>
+        <var name="type" type="TileType"/>
+        <var name="name" type="string"/>
+        <var name="propertyId" type="int?#ref=TbProperty"/>
+        <var name="gridX" type="float"/>
+        <var name="gridY" type="float"/>
+        <var name="landRules" type="(list#sep=/),EffectRule"/>
+        <var name="art" type="string"/>
+    </bean>
+    <table name="TbTile" value="TileDef" index="id" input="tile.xlsx"/>
+
+    <bean name="ColorGroupDef">
+        <var name="id" type="int" comment="mapId × 100 + 序号"/>
+        <var name="mapId" type="int#ref=TbMap"/>
+        <var name="name" type="string"/>
+        <var name="color" type="string"/>
+        <var name="monopolyRentRate" type="float?" comment="留空使用 TbConstant.monopolyRentRate"/>
+    </bean>
+    <table name="TbColorGroup" value="ColorGroupDef" index="id" input="color_group.xlsx"/>
+
+    <bean name="PropertyDef">
+        <var name="id" type="int" comment="与格子 ID 相同"/>
+        <var name="mapId" type="int#ref=TbMap"/>
+        <var name="name" type="string"/>
+        <var name="kind" type="PropertyKind"/>
+        <var name="colorGroupId" type="int?#ref=TbColorGroup"/>
+        <var name="price" type="int"/>
+        <var name="upgradeCost" type="int"/>
+        <var name="rents" type="(list#sep=,),int" comment="Land：空地、1–4 级；Station：拥有 1–4 个车站"/>
+        <var name="desc" type="string"/>
+        <var name="art" type="string"/>
+    </bean>
+    <table name="TbProperty" value="PropertyDef" index="id" input="property.xlsx"/>
+
+    <!-- ========== 卡牌 / 角色 / 技能 / Buff ========== -->
+    <bean name="CardDef">
+        <var name="id" type="string"/>
+        <var name="mapId" type="int" comment="0 = 所有地图通用"/>
+        <var name="deck" type="DeckType"/>
+        <var name="name" type="string"/>
+        <var name="text" type="string"/>
+        <var name="effectText" type="string"/>
+        <var name="useMode" type="CardUseMode"/>
+        <var name="copies" type="int"/>
+        <var name="target" type="TargetSpec"/>
+        <var name="rules" type="(list#sep=/),EffectRule"/>
+        <var name="aiUsePriority" type="int"/>
+        <var name="art" type="string"/>
+    </bean>
+    <table name="TbCard" value="CardDef" index="id" input="card.xlsx"/>
+
+    <bean name="CharacterDef">
+        <var name="id" type="int"/>
+        <var name="name" type="string"/>
+        <var name="title" type="string"/>
+        <var name="desc" type="string"/>
+        <var name="passiveSkillId" type="string#ref=TbSkill"/>
+        <var name="activeSkillId" type="string#ref=TbSkill"/>
+        <var name="portraitArt" type="string"/>
+        <var name="pawnArt" type="string"/>
+        <var name="avatarArt" type="string"/>
+        <var name="enabled" type="bool"/>
+    </bean>
+    <table name="TbCharacter" value="CharacterDef" index="id" input="character.xlsx"/>
+
+    <bean name="SkillDef">
+        <var name="id" type="string"/>
+        <var name="name" type="string"/>
+        <var name="desc" type="string"/>
+        <var name="kind" type="SkillKind"/>
+        <var name="usesPerGame" type="int" comment="主动技能 1；被动 0 = 不限"/>
+        <var name="target" type="TargetSpec"/>
+        <var name="rules" type="(list#sep=/),EffectRule"/>
+        <var name="icon" type="string"/>
+    </bean>
+    <table name="TbSkill" value="SkillDef" index="id" input="skill.xlsx"/>
+
+    <bean name="BuffDef">
+        <var name="id" type="string"/>
+        <var name="name" type="string"/>
+        <var name="desc" type="string"/>
+        <var name="attach" type="BuffAttach"/>
+        <var name="stack" type="BuffStack"/>
+        <var name="rules" type="(list#sep=/),EffectRule"/>
+        <var name="icon" type="string"/>
+    </bean>
+    <table name="TbBuff" value="BuffDef" index="id" input="buff.xlsx"/>
+
+    <!-- ========== AI ========== -->
+    <bean name="AiConfig">
+        <var name="safeCashMin" type="int"/>
+        <var name="safeCashRentRatio" type="float"/>
+        <var name="buyBaseScore" type="int"/>
+        <var name="buyCompleteMonopolyBonus" type="int"/>
+        <var name="buyBlockMonopolyBonus" type="int"/>
+        <var name="buyStationBonus" type="int"/>
+        <var name="buyScoreThreshold" type="int"/>
+        <var name="upgradeMonopolyFirst" type="bool"/>
+        <var name="upgradeMaxPerTurn" type="int"/>
+        <var name="skillUseMinRound" type="int"/>
+        <var name="forceBuyMaxCashRatio" type="float"/>
+        <var name="rentBlockMinRent" type="int"/>
+        <var name="thinkDelayMinMs" type="int"/>
+        <var name="thinkDelayMaxMs" type="int"/>
+    </bean>
+    <table name="TbAiConfig" value="AiConfig" mode="one" input="ai_config.xlsx"/>
+
+    <bean name="AiNameDef">
+        <var name="id" type="int"/>
+        <var name="name" type="string"/>
+    </bean>
+    <table name="TbAiName" value="AiNameDef" index="id" input="ai_name.xlsx"/>
+</module>

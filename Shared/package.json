@@ -1,0 +1,8 @@
+{
+  "name": "com.dicetycoon.shared",
+  "version": "0.1.0",
+  "displayName": "DiceTycoon Shared",
+  "description": "规则库、协议与配表（纯 C#，服务器与客户端共用）。由 dotnet 工程 Shared.csproj 同时编译。",
+  "unity": "2022.3",
+  "author": { "name": "DiceTycoon" }
+}

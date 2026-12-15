@@ -75,7 +75,19 @@ EffectDef（多态）: GainMoney{amount} | PayBank{amount} | PayPercentOfAssets{
                  | ModifyAmountPercent{percent} | ModifyAmountFlat{delta} | SetAmount{value} | CancelAction
                  | AddBuff{buffId:string#ref=TbBuff, rounds} | DrawCard{deck:DeckType}
 ```
-Excel 中多态 bean 用 `$type` 列加参数列填写；同一格中的列表使用 Luban 的多行或分隔符写法，在提示词 ② 中确定具体格式。
+schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables.xml）。
+
+**Excel 单元格填写格式**（已用 Luban v5.2.0 验证）：
+- 一条规则：`触发器;目标;效果1|效果2;条件1|条件2`；没有条件时省略最后一段（条件必须放在最后，因为空段会被忽略）
+- 多条规则：用 `/` 分隔
+- 多态 bean：`类型名,参数1,参数2`
+
+| 示例 | 含义 |
+|---|---|
+| `OnDraw;Self;GainMoney,800` | 抽到时获得 800 |
+| `OnBeforeBuy;Self;ModifyAmountPercent,-15;IsSubjectSelf` | 自己购买时价格 -15% |
+| `OnUse;ChosenOwnProperty,-1,true,false;UpgradeProperty,1,true` | 选自己一块未满级的普通地产，免费升 1 级 |
+| `OnBeforeSentToJail;Self;CancelAction;IsSubjectSelf/OnLand;Self;GainMoney,300;IsSubjectSelf\|TileTypeIs,Chance` | 两条规则 |
 
 ---
 

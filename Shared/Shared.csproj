@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Shared 同时是 Unity 本地包（见 package.json / DiceTycoon.Shared.asmdef）：
+       只能用 netstandard2.1 + C# 9（Unity 2022.3 的上限），禁止引用 UnityEngine -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>DiceTycoon.Shared</RootNamespace>
+    <AssemblyName>DiceTycoon.Shared</AssemblyName>
+    <!-- Luban 生成代码不加 XML 注释，屏蔽相关警告 -->
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <!-- Luban 运行时 ByteBuf 使用了 unsafe 代码 -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 配表二进制数据：随引用方一起输出，服务器/测试从 Data/ 目录加载 -->
+    <None Include="Data\*.bytes" CopyToOutputDirectory="PreserveNewest" LinkBase="Data" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MessagePack" Version="4.1.1" />
+  </ItemGroup>
+
+</Project>

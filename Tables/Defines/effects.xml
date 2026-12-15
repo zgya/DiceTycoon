@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  效果系统的 bean（程序维护），设计见 docs/EffectSystem.md。
+
+  Excel 单元格填写格式（一条规则）：
+      触发器;目标;效果1|效果2;条件1|条件2
+  多条规则之间用 / 分隔；多态 bean 写成 “类型名,参数1,参数2”；没有条件时省略最后一段。
+  例：OnBeforeBuy;Self;ModifyAmountPercent,-15;IsSubjectSelf
+-->
+<module name="">
+    <bean name="EffectRule" sep=";" comment="触发器 + 目标 + 效果列表 + 条件列表">
+        <var name="trigger" type="TriggerType"/>
+        <var name="target" type="TargetSpec"/>
+        <var name="effects" type="(list#sep=|),EffectDef"/>
+        <var name="conditions" type="(list#sep=|),ConditionDef" comment="全部满足才执行；放在最后，没有条件时可以不填"/>
+    </bean>
+
+    <!-- ========== 目标 ========== -->
+    <bean name="TargetSpec" sep="," comment="作用目标（多态）">
+        <bean name="Self"/>
+        <bean name="Subject"/>
+        <bean name="AllOpponents"/>
+        <bean name="ChosenOpponent"/>
+        <bean name="ChosenOwnProperty">
+            <var name="maxLevel" type="int" comment="-1 表示不限"/>
+            <var name="notMaxLevel" type="bool" comment="排除已满级的地产"/>
+            <var name="allowStation" type="bool"/>
+        </bean>
+        <bean name="ChosenOpponentProperty">
+            <var name="maxLevel" type="int" comment="-1 表示不限"/>
+            <var name="notMaxLevel" type="bool"/>
+            <var name="allowStation" type="bool"/>
+        </bean>
+        <bean name="ContextTile"/>
+        <bean name="ChosenNumber">
+            <var name="min" type="int"/>
+            <var name="max" type="int"/>
+        </bean>
+    </bean>
+
+    <!-- ========== 条件 ========== -->
+    <bean name="ConditionDef" sep="," comment="条件（多态）">
+        <bean name="TileTypeIs"><var name="tileType" type="TileType"/></bean>
+        <bean name="TileOwnerIs"><var name="owner" type="OwnerFilter"/></bean>
+        <bean name="CashAtLeast"><var name="amount" type="int"/></bean>
+        <bean name="HasMonopolyOnTile"/>
+        <bean name="IsSubjectSelf"/>
+        <bean name="RandomChance"><var name="percent" type="int"/></bean>
+    </bean>
+
+    <!-- ========== 效果 ========== -->
+    <bean name="EffectDef" sep="," comment="效果（多态）">
+        <!-- 金钱 -->
+        <bean name="GainMoney"><var name="amount" type="int"/></bean>
+        <bean name="PayBank"><var name="amount" type="int"/></bean>
+        <bean name="PayPercentOfAssets"><var name="percent" type="int"/><var name="min" type="int"/></bean>
+        <bean name="CollectFromEach"><var name="amount" type="int"/></bean>
+        <bean name="PayToEach"><var name="amount" type="int"/></bean>
+        <bean name="PayPerBuildingLevel"><var name="perLevel" type="int"/></bean>
+        <bean name="GainPerProperty"><var name="perProperty" type="int"/></bean>
+        <bean name="TransferRichestToPoorest"><var name="amount" type="int"/></bean>
+        <!-- 移动 -->
+        <bean name="MoveSteps"><var name="steps" type="int"/></bean>
+        <bean name="MoveToNearest"><var name="tileType" type="TileType"/></bean>
+        <bean name="MoveToTile"><var name="tileType" type="TileType"/><var name="index" type="int" comment="-1 表示按 tileType 找最近的"/></bean>
+        <bean name="SendToJail"/>
+        <!-- 骰子 -->
+        <bean name="SetDiceCount"><var name="count" type="int"/></bean>
+        <bean name="SetFixedDice"/>
+        <!-- 地产 -->
+        <bean name="UpgradeProperty"><var name="levels" type="int"/><var name="free" type="bool"/></bean>
+        <bean name="ForceBuy"><var name="priceRate" type="float"/></bean>
+        <!-- 修正 -->
+        <bean name="ModifyAmountPercent"><var name="percent" type="int"/></bean>
+        <bean name="ModifyAmountFlat"><var name="delta" type="int"/></bean>
+        <bean name="SetAmount"><var name="value" type="int"/></bean>
+        <bean name="CancelAction"/>
+        <!-- Buff 与牌堆 -->
+        <bean name="AddBuff"><var name="buffId" type="string#ref=TbBuff"/><var name="rounds" type="int" comment="0 表示本回合有效"/></bean>
+        <bean name="DrawCard"><var name="deck" type="DeckType"/></bean>
+    </bean>
+</module>
