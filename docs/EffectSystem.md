@@ -158,7 +158,7 @@ EffectRule（规则）
 ```jsonc
 // 栗子被动「砍价达人」
 { "trigger": "OnBeforeBuy", "conditions": [{"$type":"IsSubjectSelf"}], "target": {"$type":"Self"},
-  "effects": [{"$type":"ModifyAmountPercent","percent":-15}] }
+  "effects": [{"$type":"ModifyAmountPercent","percent":-20}] }
 
 // 豆豆被动「熟门熟路」：三条规则（机会、命运各一条，因为条件之间是“且”的关系）
 [{ "trigger": "OnBeforeSentToJail", "conditions": [{"$type":"IsSubjectSelf"}], "target": {"$type":"Self"},
@@ -190,11 +190,11 @@ EffectRule（规则）
 |---|---|---|---|
 | 麦麦被动 | OnPassStart | Self | ModifyAmountFlat(+500) |
 | 麦麦主动 | OnUse | ChosenOwnProperty | AddBuff(rent_double_tile, 3) |
-| 栗子被动 | OnBeforeBuy | Self | ModifyAmountPercent(-15) |
-| 栗子主动 | OnUse | ChosenOpponentProperty(maxLevel=1, 不含车站) | ForceBuy(1.3) |
+| 栗子被动 | OnBeforeBuy | Self | ModifyAmountPercent(-20) |
+| 栗子主动 | OnUse | ChosenOpponentProperty(maxLevel=1, 不含车站) | ForceBuy(1.2) |
 | 豆豆被动 | OnBeforeSentToJail / OnLand | Self | CancelAction / GainMoney(300) |
 | 豆豆主动 | OnUse | ChosenNumber(1,6) | SetFixedDice |
-| 墨墨被动 | OnBeforePayRent | Self | ModifyAmountPercent(-20) |
+| 墨墨被动 | OnBeforePayRent | Self | ModifyAmountPercent(-15) |
 | 墨墨主动 | OnUse | ChosenOpponent | AddBuff(rent_block_player, 2) |
 | C01 / C02 | OnDraw | Self | MoveSteps(+3 / -3) |
 | C03 / C04 / F06 | OnDraw | Self | GainMoney |

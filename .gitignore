@@ -59,3 +59,6 @@ TestResults/
 .DS_Store
 Thumbs.db
 ~$*.xlsx
+
+# Simulator 输出
+/sim_out/

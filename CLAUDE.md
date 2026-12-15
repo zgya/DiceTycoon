@@ -13,7 +13,7 @@
 | `Shared.Tests/` | xUnit |
 | `Server/`、`Server.Tests/` | ASP.NET Core 权威服务器（.NET 10） |
 | `BotClient/`、`Simulator/` | 联网机器人、AI 对打模拟器 |
-| `Tables/` | `Defines/*.xml`（schema，程序维护）、`Datas/*.xlsx`（数据，策划维护）、`gen.bat` |
+| `Tables/` | `Defines/*.xml`（schema，程序维护）、`Datas/*.xlsx`（正式数据，策划维护）、`TestDatas/*.xlsx`（规则测试用的固定数据）、`gen.bat` |
 | `Client/` | Unity 2022.3 工程 |
 | `tools/` | 脚本；`tools/luban/` 由 `tools/get_luban.ps1` 下载，不进 git |
 
@@ -33,6 +33,8 @@
 - **GameEvent** 基类的 `Key(0)` 是 `Seq`，派生类字段从 `Key(1)` 开始。
 - **bin/obj 输出到 `artifacts/`**（`Directory.Build.props` 的 `UseArtifactsOutput`），避免 Unity 把 `Shared/obj/*.cs` 当源码编译。不要删除这个设置。
 - **配表数据**：`Shared/Data/*.bytes` 会复制到引用方输出目录的 `Data/`，用 `ConfigLoader.LoadDefault()` 加载。
+- **规则测试用固定配表**：`Tables/TestDatas` → `Shared.Tests/TestData`（`TestGame.Tables`），调数值不会破坏规则测试；只有 `ConfigTableTests` 检查正式数据。改 schema 后两份 xlsx 都要更新。
+- **数值平衡**：`dotnet run --project Simulator -- --games 1000 --seed 1`，结果和 CSV 在 `sim_out/`；目标是平均 20–30 轮、角色胜率差 < 8%，调整记录写在 GDD §13。
 - **Excel 中的效果规则**（多态 bean 写在单元格里）：
   - 一条规则：`触发器;目标;效果1|效果2;条件1|条件2`，没有条件时省略最后一段（条件必须放在最后，因为空段会被 Luban 忽略）
   - 多条规则：用 `/` 分隔

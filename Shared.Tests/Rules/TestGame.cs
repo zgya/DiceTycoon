@@ -29,8 +29,15 @@ public sealed class ScriptedRandom : IRandom
 /// <summary>规则测试的辅助：创建对局、直接摆放状态、发送意图</summary>
 public sealed class TestGame
 {
-    private static readonly Lazy<Tables> SharedTables = new(ConfigLoader.LoadDefault);
+    // 规则测试使用固定的测试配表（Tables/TestDatas → Shared.Tests/TestData），
+    // 数值平衡调整（Tables/Datas）不会影响规则测试。测试中的数字都以测试配表为准。
+    private static readonly Lazy<Tables> SharedTables = new(() =>
+        ConfigLoader.LoadFromDirectory(Path.Combine(AppContext.BaseDirectory, "TestData")));
     public static Tables Tables => SharedTables.Value;
+
+    /// <summary>正式配表（Shared/Data），只用于检查正式数据本身</summary>
+    public static Tables LiveTables => LiveTablesLazy.Value;
+    private static readonly Lazy<Tables> LiveTablesLazy = new(ConfigLoader.LoadDefault);
 
     public GameEngine Engine { get; }
     public GameState State { get; }

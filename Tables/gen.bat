@@ -15,4 +15,12 @@ if errorlevel 1 (
     echo [gen] 生成失败，请查看上面的错误信息
     exit /b 1
 )
+rem 规则测试用的固定配表：Tables\TestDatas\*.xlsx -^> Shared.Tests\TestData（只生成数据，与正式数据共用 schema）
+dotnet "%LUBAN%" -t all -d bin --conf luban_test.conf ^
+    -x outputDataDir=..\Shared.Tests\TestData ^
+    -x bin.fileExt=bytes
+if errorlevel 1 (
+    echo [gen] 测试配表生成失败，请查看上面的错误信息
+    exit /b 1
+)
 echo [gen] 完成

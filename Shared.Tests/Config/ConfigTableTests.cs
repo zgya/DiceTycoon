@@ -1,4 +1,4 @@
-using DiceTycoon.Config;
+﻿using DiceTycoon.Config;
 using DiceTycoon.Shared.Rules;
 
 namespace Shared.Tests.Config;
@@ -125,13 +125,13 @@ public class ConfigTableTests
     [Fact]
     public void 暖阳镇数据与GDD一致()
     {
-        Assert.Equal(20000, T.TbConstant.InitialCash);
-        Assert.Equal(2000, T.TbConstant.PassStartReward);
+        Assert.Equal(15000, T.TbConstant.InitialCash);
+        Assert.Equal(1500, T.TbConstant.PassStartReward);
         Assert.Equal(18, T.TbProperty.DataList.Count(p => p.MapId == 1 && p.Kind == PropertyKind.Land));
         Assert.Equal(4, T.TbProperty.DataList.Count(p => p.MapId == 1 && p.Kind == PropertyKind.Station));
         Assert.Equal(10, T.TbCard.DataList.Count(c => c.Deck == DeckType.Chance));
         Assert.Equal(10, T.TbCard.DataList.Count(c => c.Deck == DeckType.Fate));
         Assert.Equal(4, T.TbCharacter.DataList.Count);
-        Assert.Equal(new[] { 420, 1260, 2520, 4200, 6300 }, T.TbProperty.Get(1031).Rents);
+        Assert.Equal(new[] { 420, 2100, 6300, 12600, 18900 }, T.TbProperty.Get(1031).Rents);
     }
 }

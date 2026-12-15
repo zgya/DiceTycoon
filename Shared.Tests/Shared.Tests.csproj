@@ -18,6 +18,11 @@
     <Using Include="Xunit" />
   </ItemGroup>
 
+  <!-- 规则测试用的固定配表（由 Tables\gen.bat 从 Tables\TestDatas 生成），与数值平衡用的正式配表分开 -->
+  <ItemGroup>
+    <None Include="TestData\*.bytes" CopyToOutputDirectory="PreserveNewest" LinkBase="TestData" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Shared\Shared.csproj" />
   </ItemGroup>

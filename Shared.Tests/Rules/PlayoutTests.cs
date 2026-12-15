@@ -119,6 +119,30 @@ public class PlayoutTests
     public void 配表中的效果条件目标全部已注册()
     {
         EffectRegistry.Validate(TestGame.Tables);
+        EffectRegistry.Validate(TestGame.LiveTables);
+    }
+
+    [Fact]
+    public void 正式配表_AI对打整局都能正常结束()
+    {
+        var agent = new DiceTycoon.Shared.Rules.AI.DefaultAgent(TestGame.LiveTables);
+        for (ulong seed = 1; seed <= 30; seed++)
+        {
+            var engine = new GameEngine(TestGame.LiveTables, new SeededRandom(seed));
+            var ai = new SeededRandom(seed + 100);
+            var state = engine.Start(new GameSetup
+            {
+                GameId = "live", MapId = 1,
+                Seats = new[] { 1, 2, 3 }.Select((c, i) => new SeatSetup { PlayerId = $"p{i}", Nickname = $"P{i}", CharacterId = (c + (int)seed) % 4 + 1 }).ToList(),
+            }).State;
+            for (var step = 0; step < 20000 && state.Phase != Phase.GameOver; step++)
+            {
+                var pending = state.Pending!;
+                var intent = agent.Decide(DiceTycoon.Shared.Rules.AI.GameView.Create(state, pending.Seat), pending, ai);
+                Assert.True(engine.Apply(state, pending.Seat, intent).IsOk);
+            }
+            Assert.Equal(Phase.GameOver, state.Phase);
+        }
     }
 
     [Fact]
