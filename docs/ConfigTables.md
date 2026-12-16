@@ -123,7 +123,7 @@ schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables
 ### 4.2 TbMap
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `id` | int | 1 = 暖阳镇，2 = 雪糕港（Day 7） |
+| `id` | int | 1 = 雪绒镇，2 = 雪糕港（Day 7） |
 | `name` | string | 地图名 |
 | `desc` | string | 大厅介绍 |
 | `tileCount` | int | 32；与 TbTile 中该地图的格子数一致（加载时校验） |
@@ -150,7 +150,7 @@ schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables
 ### 4.4 TbColorGroup
 | 字段 | 类型 | 说明 |
 |---|---|---|
-| `id` | int | `mapId × 100 + 序号`，例如 101 = 暖阳镇 G1 |
+| `id` | int | `mapId × 100 + 序号`，例如 101 = 雪绒镇 G1 |
 | `mapId` | int#ref=TbMap | |
 | `name` | string | 面包坊、花市…… |
 | `color` | string | 十六进制颜色，例如 `#A0522D` |
@@ -161,7 +161,7 @@ schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables
 |---|---|---|
 | `id` | int | `mapId × 1000 + index`（与格子 ID 一致，方便查找） |
 | `mapId` | int#ref=TbMap | |
-| `name` | string | 麦香巷…… |
+| `name` | string | 姜饼巷…… |
 | `kind` | PropertyKind | Land / Station |
 | `colorGroupId` | int?#ref=TbColorGroup | 车站留空 |
 | `price` | int | 地价 |
@@ -242,11 +242,11 @@ schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables
 
 ---
 
-## 5. 暖阳镇数据摘要（填表依据）
+## 5. 雪绒镇数据摘要（填表依据）
 
 | 表 | 行数 | 内容来源 |
 |---|---|---|
-| TbMap | 1 | 暖阳镇 |
+| TbMap | 1 | 雪绒镇 |
 | TbTile | 32 | GDD §2 |
 | TbColorGroup | 8 | G1–G8，颜色：栗棕 `#A0522D`、天蓝 `#6EC6F0`、粉 `#F49AC1`、橙 `#F5A04A`、红 `#E8505B`、黄 `#F2C94C`、绿 `#6FCF7F`、深蓝 `#3D5A98` |
 | TbProperty | 22 | 18 块地产 + 4 个车站，GDD §4.2 和 §4.4 |

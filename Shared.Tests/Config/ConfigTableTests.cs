@@ -123,7 +123,7 @@ public class ConfigTableTests
     }
 
     [Fact]
-    public void 暖阳镇数据与GDD一致()
+    public void 雪绒镇数据与GDD一致()
     {
         Assert.Equal(15000, T.TbConstant.InitialCash);
         Assert.Equal(1500, T.TbConstant.PassStartReward);

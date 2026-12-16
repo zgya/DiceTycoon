@@ -26,7 +26,7 @@
 6. **Luban 生成的代码禁止手改**：改 `Tables/Defines/*.xml` 或 `Tables/Datas/*.xlsx`，然后运行 `Tables/gen.bat`。
 7. **消息定义在 `Shared/Protocol`**，新消息必须在 `ProtocolSerializer` 登记；`UnionTag` 和 `Key` 编号只能追加，不能修改。
 8. **中文注释**；提交信息用中文。
-9. **美术资源命名**：`<类别>_<主题>_<名称>_<编号>`，例如 `tile_sunnytown_bakery_01`、`char_maimai_portrait_01`；**只能通过 AssetService 加载**（以后换成 YooAsset）。
+9. **美术资源命名**：`<类别>_<主题>_<名称>_<编号>`，例如 `tile_snowtown_bakery_01`、`char_maimai_portrait_01`；**只能通过 AssetService 加载**（以后换成 YooAsset）。
 
 ## 技术细节
 - **MessagePack v4**：类型标 `[MessagePackObject]`，成员标 `[Key(n)]`；多态用 `[UnionTag(typeof(X), n)]`（netstandard 不支持泛型特性写法）。序列化统一用 `ProtocolSerializer.Options`（`DefaultAot`，兼容 IL2CPP）。源码生成器会在编译期检查错误。

@@ -10,7 +10,7 @@ namespace DiceTycoon.Client.AssetLoading
 {
     /// <summary>
     /// 按资源名加载美术/音频资源的唯一入口（CLAUDE.md 规则 9）。
-    /// 资源名即地址：<类别>_<主题>_<名称>_<编号>，例如 tile_sunnytown_bakery_01。
+    /// 资源名即地址：<类别>_<主题>_<名称>_<编号>，例如 tile_snowtown_bakery_01。
     /// 接口按 YooAsset 设计：异步加载 + 引用计数释放；以后换成 YooAssetService 实现同一接口即可，调用方不变。
     /// </summary>
     public interface IAssetService
