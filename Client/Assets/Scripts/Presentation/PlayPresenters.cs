@@ -30,8 +30,8 @@ namespace DiceTycoon.Client.Presentation
                 var note = e.Amount != e.BaseAmount ? $"（原 {e.BaseAmount:N0}）" : "";
                 c.Float($"交租 -{e.Amount:N0}{note}", PresentationContext.Loss, c.Above(e.FromSeat), icon: ArtNames.Coin);
                 c.Float($"+{e.Amount:N0}", PresentationContext.Gain, c.Above(e.ToSeat, 0.4f), 0.55f);
-                hud.SetMood(e.FromSeat, AvatarMood.Surprised);
-                hud.SetMood(e.ToSeat, AvatarMood.Smug);
+                c.Mood(e.FromSeat, AvatarMood.Surprised);
+                c.Mood(e.ToSeat, AvatarMood.Smug);
                 var from = hud.Card(e.FromSeat);
                 var to = hud.Card(e.ToSeat);
                 if (from != null && to != null && e.Amount > 0)
@@ -44,7 +44,7 @@ namespace DiceTycoon.Client.Presentation
                 var source = GameText.SourceName(tables, e.SourceKind, e.SourceId);
                 c.Float(string.IsNullOrEmpty(source) ? "免租！" : $"{source}：免租！", PresentationContext.Gain, c.Above(e.FromSeat),
                     icon: GameText.SourceIcon(tables, e.SourceKind, e.SourceId));
-                hud.SetMood(e.FromSeat, AvatarMood.Smug);
+                c.Mood(e.FromSeat, AvatarMood.Smug);
                 var tile = board.Tile(e.TileIndex);
                 if (tile != null) await tile.FlashAsync(PresentationContext.Neutral, ct, 0.5f);
             });
@@ -64,14 +64,14 @@ namespace DiceTycoon.Client.Presentation
                 var reason = GameText.MoneyReason(e.Reason);
                 c.Float((string.IsNullOrEmpty(reason) ? "" : reason + " ") + (e.Delta > 0 ? "+" : "") + e.Delta.ToString("N0"),
                     e.Delta > 0 ? PresentationContext.Gain : PresentationContext.Loss, c.Above(e.Seat, 0.3f));
-                if (e.Delta < 0 && e.Reason == MoneyReason.Tax) hud.SetMood(e.Seat, AvatarMood.Surprised);
+                if (e.Delta < 0 && e.Reason == MoneyReason.Tax) c.Mood(e.Seat, AvatarMood.Surprised);
                 return UniTask.CompletedTask;
             });
 
             set.Add<AutoSellStartedEvent>(async (e, model, ct) =>
             {
                 c.Float($"现金不足！自动变卖（还差 {e.Needed:N0}）", PresentationContext.Loss, c.Above(e.Seat, 0.8f));
-                hud.SetMood(e.Seat, AvatarMood.Crying, 3f);
+                c.Mood(e.Seat, AvatarMood.Crying, 3f);
                 await Tween.Wait(0.6f, ct);
             });
 
@@ -87,8 +87,8 @@ namespace DiceTycoon.Client.Presentation
                     case OwnerChangeReason.ForceBuy:
                         c.Camera.Focus(tile.transform.position, force: false);
                         c.Float($"{name} 被强制收购！", PresentationContext.Loss, tile.transform.position + Vector3.up * 0.9f);
-                        if (e.FromSeat.HasValue) hud.SetMood(e.FromSeat.Value, AvatarMood.Crying);
-                        if (e.ToSeat.HasValue) hud.SetMood(e.ToSeat.Value, AvatarMood.Smug);
+                        if (e.FromSeat.HasValue) c.Mood(e.FromSeat.Value, AvatarMood.Crying);
+                        if (e.ToSeat.HasValue) c.Mood(e.ToSeat.Value, AvatarMood.Smug);
                         break;
                     default:
                         c.Float($"卖出 {name}" + (e.Amount > 0 ? $" +{e.Amount:N0}" : ""), PresentationContext.Neutral, tile.transform.position + Vector3.up * 0.7f);
@@ -108,8 +108,9 @@ namespace DiceTycoon.Client.Presentation
                         board.Tile(t)?.FlashAsync(GameColors.Parse(group?.Color, Color.white), ct, 0.8f).Forget();
                 if (e.Gained)
                 {
+                    c.Sfx("MonopolyChangedEvent.Gained");
                     hud.ShowBanner($"{c.Name(e.Seat)} 垄断了{groupName}色组！");
-                    hud.SetMood(e.Seat, AvatarMood.Smug, 3f);
+                    c.Mood(e.Seat, AvatarMood.Smug, 3f);
                     await Tween.Wait(0.8f, ct);
                 }
                 else
@@ -161,7 +162,7 @@ namespace DiceTycoon.Client.Presentation
                 var skill = tables.TbSkill.GetOrDefault(e.SkillId);
                 hud.ShowBanner($"{c.Name(e.Seat)} 发动【{skill?.Name}】" + TargetText(c, e.Args), 0.8f);
                 c.Float(skill?.Name ?? "", PresentationContext.Gain, c.Above(e.Seat, 0.8f), icon: skill?.Icon);
-                hud.SetMood(e.Seat, AvatarMood.Smug);
+                c.Mood(e.Seat, AvatarMood.Smug);
                 HighlightTarget(c, e.Args, ct);
                 await Tween.Wait(0.7f, ct);
             });
@@ -199,10 +200,11 @@ namespace DiceTycoon.Client.Presentation
                 var pawn = board.Pawn(e.Seat);
                 if (pawn != null) c.Camera.Follow(pawn.transform);
                 hud.ShowBanner($"{c.Name(e.Seat)} 破产出局！第 {e.Rank} 名", 1.2f);
-                hud.SetMood(e.Seat, AvatarMood.Crying, 10f);
+                c.Mood(e.Seat, AvatarMood.Crying, 10f);
                 if (pawn != null)
                 {
                     c.Float("破产", PresentationContext.Loss, pawn.transform.position + Vector3.up * 0.8f, icon: ArtNames.Smoke);
+                    if (c.Vfx != null) c.Vfx.BankruptSmoke(pawn.transform.position + Vector3.up * 0.3f);
                     // 抖几下再变灰
                     var basePos = pawn.bodyRoot.localPosition;
                     try

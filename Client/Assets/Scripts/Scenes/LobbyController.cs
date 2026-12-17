@@ -54,6 +54,7 @@ namespace DiceTycoon.Client.Scenes
 
             settingsPanel.Hide();
             OnMatchChanged();
+            App.Audio.PlayBgmCue("Bgm.Lobby");
 
             if (App.Session.Active) EnterGame();
         }

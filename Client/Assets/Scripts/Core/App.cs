@@ -1,6 +1,7 @@
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using DiceTycoon.Client.AssetLoading;
+using DiceTycoon.Client.Audio;
 using DiceTycoon.Client.Net;
 using DiceTycoon.Client.Presentation;
 using DiceTycoon.Client.Services;
@@ -30,6 +31,8 @@ namespace DiceTycoon.Client.Core
         public static Tables Tables { get; private set; }
         public static NetClient Net { get; private set; }
         public static IAssetService Assets { get; private set; }
+        /// <summary>BGM 与音效（配表 TbSound）</summary>
+        public static AudioService Audio { get; private set; }
         public static MatchService Match { get; private set; }
         public static GameSession Session { get; private set; }
         /// <summary>对局事件播放器（表现层）：跟随 GameSession，跨场景保留队列</summary>
@@ -50,6 +53,8 @@ namespace DiceTycoon.Client.Core
             var root = new GameObject("App");
             Object.DontDestroyOnLoad(root);
             Net = root.AddComponent<NetClient>();
+            Audio = root.AddComponent<AudioService>();
+            Audio.Init(Tables, Assets, Settings);
             Match = new MatchService(Net);
             Session = new GameSession(Net, Tables, Match);
             Player = new EventPlayer(Tables) { ResyncSource = Session.CloneSnapshot };
@@ -90,6 +95,7 @@ namespace DiceTycoon.Client.Core
             Tables = null;
             Net = null;
             Assets = null;
+            Audio = null;
             Match = null;
             Session = null;
             Player = null;

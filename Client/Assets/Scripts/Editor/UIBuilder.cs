@@ -198,7 +198,7 @@ namespace DiceTycoon.Client.Editor
             var root = Root("SettingsPanel");
             var panel = root.gameObject.AddComponent<SettingsPanel>();
             Fill(F.CreateImage("Mask", root, null, UITheme.Mask, raycast: true));
-            var dialog = At(F.CreateImage("Dialog", root, "ui_common_dialog_01", UITheme.Panel, raycast: true), F.Center, 0, 0, 1100, 640).transform;
+            var dialog = At(F.CreateImage("Dialog", root, "ui_common_dialog_01", UITheme.Panel, raycast: true), F.Center, 0, 0, 1100, 840).transform;
 
             At(F.CreateText("Title", dialog, "设置", UITheme.FontLarge, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -30, 1000, 70);
             At(F.CreateText("ServerLabel", dialog, "服务器地址", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleLeft), F.TopLeft, 50, -130, 300, 80);
@@ -207,7 +207,11 @@ namespace DiceTycoon.Client.Editor
             At(F.CreateText("NicknameLabel", dialog, "昵称", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleLeft), F.TopLeft, 50, -240, 300, 80);
             panel.nicknameInput = At(F.CreateInput("NicknameInput", dialog, "首次登录时使用，可不填"), F.TopLeft, 360, -240, 690, 80);
             panel.nicknameInput.characterLimit = 12;
-            panel.hintText = At(F.CreateText("Hint", dialog, "", 26, UITheme.TextDim, TextAnchor.UpperLeft), F.TopLeft, 50, -350, 1000, 100);
+            At(F.CreateText("BgmLabel", dialog, "音乐", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleLeft), F.TopLeft, 50, -350, 300, 80);
+            panel.bgmSlider = At(F.CreateSlider("BgmSlider", dialog, UITheme.Primary), F.TopLeft, 360, -350, 690, 80);
+            At(F.CreateText("SfxLabel", dialog, "音效", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleLeft), F.TopLeft, 50, -450, 300, 80);
+            panel.sfxSlider = At(F.CreateSlider("SfxSlider", dialog, UITheme.Secondary), F.TopLeft, 360, -450, 690, 80);
+            panel.hintText = At(F.CreateText("Hint", dialog, "", 26, UITheme.TextDim, TextAnchor.UpperLeft), F.TopLeft, 50, -555, 1000, 100);
 
             panel.resetButton = At(F.CreateButton("ResetButton", dialog, "恢复默认", "ui_common_button_02", UITheme.Secondary), F.Bottom, -340, 40, 280, 100);
             panel.cancelButton = At(F.CreateButton("CancelButton", dialog, "取消", "ui_common_button_03", UITheme.Disabled), F.Bottom, 0, 40, 280, 100);
@@ -963,6 +967,8 @@ namespace DiceTycoon.Client.Editor
             view.bodyRoot = bodyRoot;
             view.body = WorldArt("Body", bodyRoot, new Vector3(0, 0.32f, 0));
             view.label = WorldText("Label", bodyRoot, new Vector3(0, 0.32f, 0), "棋", 0.06f, Color.white, FontStyle.Bold);
+            // 待机呼吸、开心 / 沮丧等小动作
+            root.AddComponent<PawnAnimator>();
             return root;
         }
 

@@ -54,6 +54,8 @@ namespace DiceTycoon.Client.Presentation
         public bool InputLocked => Presented == null || !Presented.Started || Current != null || _queue.Count > 0;
         public float Speed => Tween.Speed;
 
+        /// <summary>一个事件开始播放（跳过动画的追赶阶段不触发）：音效按事件类名在这里触发</summary>
+        public event Action<GameEvent> EventStarted;
         /// <summary>一个事件播放完并已应用到 Presented</summary>
         public event Action<GameEvent> EventFinished;
         /// <summary>场面整体重建（开局、快照）：界面应按 Presented 全量刷新</summary>
@@ -160,6 +162,18 @@ namespace DiceTycoon.Client.Presentation
             var e = _queue.Dequeue();
             var model = Presented;
             UpdateSpeed();
+
+            if (!Tween.Instant)
+            {
+                try
+                {
+                    EventStarted?.Invoke(e);
+                }
+                catch (Exception ex)
+                {
+                    Debug.LogException(ex);
+                }
+            }
 
             var presenter = _presenters?.Find(e.GetType());
             if (presenter != null && !Tween.Instant)

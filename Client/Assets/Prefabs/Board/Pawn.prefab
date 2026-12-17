@@ -112,6 +112,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4190321716524364925}
   - component: {fileID: 4242988095162739906}
+  - component: {fileID: 8948818865367794762}
   m_Layer: 0
   m_Name: Pawn
   m_TagString: Untagged
@@ -154,6 +155,20 @@ MonoBehaviour:
   label: {fileID: 7920222236250299146}
   HopDuration: 0.2
   HopHeight: 0.55
+--- !u!114 &8948818865367794762
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2060631407659503687}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2c27e92fa836b9448ac3da0811a47c7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  breathAmount: 0.035
+  breathRate: 0.55
 --- !u!1 &3809171566089242209
 GameObject:
   m_ObjectHideFlags: 0

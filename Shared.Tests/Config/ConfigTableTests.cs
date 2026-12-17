@@ -1,4 +1,6 @@
 ﻿using DiceTycoon.Config;
+using System.Text.RegularExpressions;
+using DiceTycoon.Shared.Protocol;
 using DiceTycoon.Shared.Rules;
 
 namespace Shared.Tests.Config;
@@ -120,6 +122,32 @@ public class ConfigTableTests
             if (expectedTrigger.HasValue)
                 Assert.All(card.Rules, r => Assert.Equal(expectedTrigger.Value, r.Trigger));
         }
+    }
+
+    /// <summary>资源命名规则（CLAUDE.md）：&lt;类别&gt;_&lt;主题&gt;_&lt;名称&gt;_&lt;编号&gt;，与客户端 AssetNames 一致</summary>
+    private static readonly Regex AssetName = new("^[a-z]+_[a-z0-9]+_[a-z0-9]+(?:_[a-z0-9]+)*_[0-9]{2,}$");
+
+    [Fact]
+    public void 音效表_触发键对应真实事件且资源名合规()
+    {
+        var events = typeof(GameEvent).Assembly.GetTypes()
+            .Where(t => t.IsSubclassOf(typeof(GameEvent)) && !t.IsAbstract)
+            .Select(t => t.Name).ToHashSet();
+        Assert.NotEmpty(T.TbSound.DataList);
+        foreach (var s in T.TbSound.DataList)
+        {
+            var head = s.Id.Split('.')[0];
+            Assert.True(head is "Ui" or "Bgm" || events.Contains(head), $"未知的触发键 {s.Id}");
+            Assert.NotEmpty(s.Clips);
+            var category = head == "Bgm" ? "bgm_" : "sfx_";
+            Assert.All(s.Clips, c => Assert.True(AssetName.IsMatch(c) && c.StartsWith(category), $"{s.Id} 的资源名不合规：{c}"));
+            Assert.InRange(s.Volume, 0f, 1f);
+            Assert.InRange(s.PitchJitter, 0f, 0.5f);
+        }
+        foreach (var key in new[] { "Bgm.Lobby", "Bgm.Game", "Bgm.Win", "Bgm.Lose", "Ui.Tap" })
+            Assert.NotNull(T.TbSound.GetOrDefault(key));
+        foreach (var map in T.TbMap.DataList.Where(m => !string.IsNullOrEmpty(m.Bgm)))
+            Assert.Matches(AssetName, map.Bgm);
     }
 
     [Fact]

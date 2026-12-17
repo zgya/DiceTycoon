@@ -573,6 +573,7 @@ GameObject:
   - component: {fileID: 7064189129067527813}
   - component: {fileID: 7051593381860440320}
   - component: {fileID: 5205768089267052330}
+  - component: {fileID: 3771669767666500961}
   m_Layer: 5
   m_Name: CancelButton
   m_TagString: Untagged
@@ -697,6 +698,19 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3771669767666500961
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6753516529420070367}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9749a2c5c7499d54187d021f2e5fdb5a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  cue: Ui.Tap
 --- !u!1 &7843804643207560993
 GameObject:
   m_ObjectHideFlags: 0

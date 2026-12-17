@@ -24,6 +24,7 @@ public partial class Tables
     public TbBuff TbBuff {get; }
     public TbAiConfig TbAiConfig {get; }
     public TbAiName TbAiName {get; }
+    public TbSound TbSound {get; }
 
     public Tables(System.Func<string, ByteBuf> loader)
     {
@@ -38,6 +39,7 @@ public partial class Tables
         TbBuff = new TbBuff(loader("tbbuff"));
         TbAiConfig = new TbAiConfig(loader("tbaiconfig"));
         TbAiName = new TbAiName(loader("tbainame"));
+        TbSound = new TbSound(loader("tbsound"));
         ResolveRef();
     }
     
@@ -54,6 +56,7 @@ public partial class Tables
         TbBuff.ResolveRef(this);
         TbAiConfig.ResolveRef(this);
         TbAiName.ResolveRef(this);
+        TbSound.ResolveRef(this);
     }
 }
 

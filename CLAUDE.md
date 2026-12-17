@@ -55,4 +55,5 @@ dotnet run --project Simulator
 ```
 Unity：打开 `Client/`；Shared 以本地包 `com.dicetycoon.shared` 引用（`Client/Packages/manifest.json` 中的 `file:../../Shared`）；MessagePack 通过 NuGetForUnity 安装（`Client/Assets/packages.config`）。UniTask、NativeWebSocket 用 manifest 里的 git 地址；DOTween 从 Asset Store 手动导入。
 - **客户端 UI**：Prefab、场景（Boot/Lobby/Game）、`Resources/ConfigBundle.asset` 都由菜单 **Tools/Build UI**（`Assets/Scripts/Editor/UIBuilder.cs`）生成，不要手改。改了配表要重新生成 ConfigBundle（Tools/Rebuild Config Bundle）。全局服务通过 `App.*` 访问。结构见 Architecture §7。**MonoBehaviour / ScriptableObject 必须一个类一个文件，且文件名与类名相同**，否则存进 Prefab 或场景时组件会丢失。
+- **音频**：`python tools/audio_gen.py` 合成全部音效和 BGM 到 `Client/Assets/Resources/GameRes/sfx|bgm/`（只用标准库，可复现）；事件和音效的对应关系在 `Tables/Datas/sound.xlsx`（TbSound），加音效只改表。详见 Architecture §7.7。
 - **客户端 PlayMode 测试**：先运行 `run-server.bat`，再到 Test Runner → PlayMode 运行（服务器地址可用环境变量 `DT_TEST_SERVER` 指定）。

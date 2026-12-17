@@ -4,7 +4,7 @@ using UnityEngine;
 namespace DiceTycoon.Client.Core
 {
     /// <summary>
-    /// 本地设置（PlayerPrefs）：服务器地址、设备 ID、昵称、上次选择的地图。
+    /// 本地设置（PlayerPrefs）：服务器地址、设备 ID、昵称、上次选择的地图、音量。
     /// </summary>
     public sealed class AppSettings
     {
@@ -15,6 +15,8 @@ namespace DiceTycoon.Client.Core
         private const string KeyDevice = "dt.device";
         private const string KeyNickname = "dt.nickname";
         private const string KeyMap = "dt.map";
+        private const string KeyBgmVolume = "dt.vol.bgm";
+        private const string KeySfxVolume = "dt.vol.sfx";
 
         public string ServerUrl
         {
@@ -49,6 +51,20 @@ namespace DiceTycoon.Client.Core
         {
             get => PlayerPrefs.GetInt(KeyMap, 0);
             set { PlayerPrefs.SetInt(KeyMap, value); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>背景音乐音量 0–1</summary>
+        public float BgmVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeyBgmVolume, 0.7f));
+            set { PlayerPrefs.SetFloat(KeyBgmVolume, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
+        }
+
+        /// <summary>音效音量 0–1</summary>
+        public float SfxVolume
+        {
+            get => Mathf.Clamp01(PlayerPrefs.GetFloat(KeySfxVolume, 0.9f));
+            set { PlayerPrefs.SetFloat(KeySfxVolume, Mathf.Clamp01(value)); PlayerPrefs.Save(); }
         }
 
         /// <summary>

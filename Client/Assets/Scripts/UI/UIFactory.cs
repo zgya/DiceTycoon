@@ -130,9 +130,44 @@ namespace DiceTycoon.Client.UI
             colors.pressedColor = new Color(0.78f, 0.78f, 0.78f, 1f);
             colors.disabledColor = new Color(0.45f, 0.45f, 0.45f, 0.8f);
             button.colors = colors;
+            image.gameObject.AddComponent<UiClickSound>();
             var text = CreateText("Label", image.transform, label, fontSize, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold);
             Stretch(text.rectTransform, 12, 6, 12, 6);
             return button;
+        }
+
+        /// <summary>横向滑条（0–1）：底槽 + 填充 + 金币把手</summary>
+        public static Slider CreateSlider(string name, Transform parent, Color fill)
+        {
+            var rt = CreateRect(name, parent);
+            var slider = rt.gameObject.AddComponent<Slider>();
+
+            var bg = CreateImage("Background", rt, ArtNames.ProgressBg, new Color32(0x3A, 0x2C, 0x22, 0xFF), raycast: true);
+            Stretch(bg.rectTransform, 0, 14, 0, 14);
+
+            var fillArea = CreateRect("Fill Area", rt);
+            Stretch(fillArea, 8, 18, 8, 18);
+            var fillImage = CreateImage("Fill", fillArea, ArtNames.Progress, fill);
+            fillImage.rectTransform.anchorMin = Vector2.zero;
+            fillImage.rectTransform.anchorMax = new Vector2(0, 1);
+            fillImage.rectTransform.sizeDelta = Vector2.zero;
+
+            var handleArea = CreateRect("Handle Slide Area", rt);
+            Stretch(handleArea, 24, 0, 24, 0);
+            var handle = CreateImage("Handle", handleArea, ArtNames.Coin, UITheme.Highlight, raycast: true);
+            handle.rectTransform.anchorMin = new Vector2(0, 0);
+            handle.rectTransform.anchorMax = new Vector2(0, 1);
+            handle.rectTransform.sizeDelta = new Vector2(56, 0);
+            handle.preserveAspect = true;
+
+            slider.fillRect = fillImage.rectTransform;
+            slider.handleRect = handle.rectTransform;
+            slider.targetGraphic = handle;
+            slider.direction = Slider.Direction.LeftToRight;
+            slider.minValue = 0;
+            slider.maxValue = 1;
+            slider.value = 1;
+            return slider;
         }
 
         public static InputField CreateInput(string name, Transform parent, string placeholder, int fontSize = UITheme.FontNormal)

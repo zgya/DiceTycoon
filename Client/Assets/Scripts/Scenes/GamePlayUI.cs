@@ -42,6 +42,8 @@ namespace DiceTycoon.Client.Scenes
 
         private bool _busy;
         private bool _cancelHostingBusy;
+        /// <summary>上次滴答时剩余的秒数（倒计时最后 5 秒每秒响一下）</summary>
+        private long _lastTick = -1;
         /// <summary>已发出并被接受的操作：在最新场面的 seq 超过它之前不再允许操作</summary>
         private long _waitSeq = -1;
         private Selection _sel;
@@ -116,6 +118,16 @@ namespace DiceTycoon.Client.Scenes
             _hud.hostingBar.Set(latestMe != null && latestMe.Hosted && !latestMe.Bankrupt && !(latest.IsOver), _cancelHostingBusy);
 
             RefreshReconnect();
+            RefreshTick(pending, myTurn && online, serverNowMs);
+        }
+
+        /// <summary>轮到我操作时，倒计时最后 5 秒每秒“滴答”一声</summary>
+        private void RefreshTick(PendingSnapshot pending, bool mine, long serverNowMs)
+        {
+            var secs = mine ? Remain(pending, serverNowMs) : -1;
+            if (secs == _lastTick) return;
+            _lastTick = secs;
+            if (secs > 0 && secs <= 5) App.Audio.Play("Ui.Tick");
         }
 
         private void RefreshActions(GameSnapshot snap, PlayerSnapshot me, bool myTurn, bool ready, bool canAct, Phase phase, AwaitOptions opts, bool over)
@@ -475,6 +487,7 @@ namespace DiceTycoon.Client.Scenes
 
         private void ShowIntentError(ErrorCode error)
         {
+            App.Audio.Play("Ui.Error");
             switch (error)
             {
                 // 超时竞争：服务器已经替你处理了，提示一下就好

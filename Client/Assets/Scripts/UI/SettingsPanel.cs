@@ -10,7 +10,7 @@ using UnityEngine.UI;
 
 namespace DiceTycoon.Client.UI
 {
-    /// <summary>设置：服务器地址（局域网 IP）、昵称</summary>
+    /// <summary>设置：服务器地址（局域网 IP）、昵称、音乐 / 音效音量（拖动时立即生效，取消则恢复）</summary>
     public sealed class SettingsPanel : UIPanel
     {
         public InputField serverInput;
@@ -19,6 +19,11 @@ namespace DiceTycoon.Client.UI
         public Button saveButton;
         public Button cancelButton;
         public Button resetButton;
+        public Slider bgmSlider;
+        public Slider sfxSlider;
+
+        private float _bgmBefore;
+        private float _sfxBefore;
 
         /// <summary>保存后回调（参数：服务器地址是否改变）</summary>
         public Action<bool> Saved;
@@ -26,7 +31,15 @@ namespace DiceTycoon.Client.UI
         private void Awake()
         {
             saveButton.onClick.AddListener(Save);
-            cancelButton.onClick.AddListener(Hide);
+            cancelButton.onClick.AddListener(Cancel);
+            if (bgmSlider != null) bgmSlider.onValueChanged.AddListener(v => App.Audio.BgmVolume = v);
+            if (sfxSlider != null)
+                sfxSlider.onValueChanged.AddListener(v =>
+                {
+                    App.Audio.SfxVolume = v;
+                    // 边拖边试听
+                    App.Audio.Play("Ui.Tap");
+                });
             resetButton.onClick.AddListener(() => serverInput.text = AppSettings.DefaultServerUrl);
         }
 
@@ -37,6 +50,17 @@ namespace DiceTycoon.Client.UI
             nicknameInput.text = App.Settings.Nickname;
             hintText.text = "填写电脑的局域网 IP，例如 192.168.1.5（默认端口 5294），或完整地址 ws://IP:端口/ws";
             hintText.color = UITheme.TextDim;
+            _bgmBefore = App.Audio.BgmVolume;
+            _sfxBefore = App.Audio.SfxVolume;
+            if (bgmSlider != null) bgmSlider.SetValueWithoutNotify(_bgmBefore);
+            if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(_sfxBefore);
+        }
+
+        private void Cancel()
+        {
+            App.Audio.BgmVolume = _bgmBefore;
+            App.Audio.SfxVolume = _sfxBefore;
+            Hide();
         }
 
         private void Save()

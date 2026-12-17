@@ -20,6 +20,7 @@
 | `TbBuff` | map | `id` | Buff |
 | `TbAiConfig` | one | – | 唯一一套 AI 的决策参数 |
 | `TbAiName` | list | – | 补位 AI 的随机昵称 |
+| `TbSound` | map | `id` | 触发键 → 音效 / BGM（只有客户端用） |
 
 > 在计划要求的 8 张表之外增加了 `TbColorGroup`、`TbBuff`、`TbAiName`：色组和 Buff 被多处引用，单独成表更方便扩展。
 
@@ -239,6 +240,18 @@ schema 实际定义在 `Tables/Defines/*.xml`（enums.xml、effects.xml、tables
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `name` | string | 补位 AI 的随机昵称，例如“晒太阳的猫”“早起的面包”等，30 个以上 |
+
+### 4.12 TbSound（sound.xlsx，只有客户端用）
+| 字段 | 类型 | 说明 |
+|---|---|---|
+| `id` | string | 触发键：事件类名（`DiceRolledEvent`，事件开始播放时自动触发）、`事件类名.场合`（`PlayerMovedEvent.Hop`、`TurnStartedEvent.Mine`、`MonopolyChangedEvent.Gained`、`PlayerMovedEvent.Teleport`）、`Ui.Tap` / `Ui.Tick` / `Ui.Error`、`Bgm.Lobby` / `Bgm.Game` / `Bgm.Win` / `Bgm.Lose` |
+| `clips` | (list#sep=,),string | 资源名（`sfx_*` / `bgm_*`），多个时随机挑一个 |
+| `volume` | float | 0–1，再乘玩家设置的音量 |
+| `pitchJitter` | float | 音高随机浮动，0.05 = ±5%（只用于音效） |
+| `minIntervalMs` | int | 同一触发键两次播放的最短间隔（防止跳格、滴答叠成一片） |
+| `desc` | string | 说明 |
+
+表里没有的触发键不出声。对局 BGM 优先用 `TbMap.bgm`，没填时用 `Bgm.Game`。
 
 ---
 

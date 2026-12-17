@@ -9,7 +9,7 @@ using UnityEngine;
 namespace DiceTycoon.Client.Board
 {
     /// <summary>
-    /// 棋子：根节点负责移动和挤压，Body（ArtSprite）负责外观，Shadow 贴地。
+    /// 棋子：根节点负责移动和挤压，Body（ArtSprite）负责外观，Shadow 贴地；待机呼吸和表情动作在 PawnAnimator。
     /// 由 Tools/Build UI 生成 Prefab（Pawn.prefab）。
     /// </summary>
     public sealed class PawnView : MonoBehaviour
@@ -29,6 +29,11 @@ namespace DiceTycoon.Client.Board
 
         private Vector3 _bodyScale = Vector3.one;
 
+        /// <summary>bodyRoot 的原始缩放（动作都以它为基准）</summary>
+        public Vector3 BodyScale => _bodyScale;
+        /// <summary>待机呼吸和表情动作</summary>
+        public PawnAnimator Animator { get; private set; }
+
         public void Setup(int seat, CharacterDef character)
         {
             Seat = seat;
@@ -40,6 +45,8 @@ namespace DiceTycoon.Client.Board
             shadow.transform.localScale = new Vector3(0.5f, 0.2f, 1);
             label.text = character != null && !string.IsNullOrEmpty(character.Name) ? character.Name.Substring(0, 1) : (seat + 1).ToString();
             _bodyScale = bodyRoot.localScale;
+            Animator = GetComponent<PawnAnimator>();
+            if (Animator == null) Animator = gameObject.AddComponent<PawnAnimator>();
             UpdateSorting();
         }
 
@@ -52,6 +59,11 @@ namespace DiceTycoon.Client.Board
         public void SetBankrupt(bool bankrupt)
         {
             body.SetColor(bankrupt ? new Color(0.45f, 0.45f, 0.45f, 0.6f) : GameColors.Seat(Seat));
+            if (Animator != null)
+            {
+                Animator.Bankrupt = bankrupt;
+                if (bankrupt && bodyRoot != null) bodyRoot.localScale = _bodyScale;
+            }
         }
 
         private void LateUpdate()
@@ -73,6 +85,7 @@ namespace DiceTycoon.Client.Board
         /// <summary>沿路径逐格跳跃，每格落地挤压一下；onStep 在每次落地时回调（格子下标）</summary>
         public async UniTask HopAlongAsync(IReadOnlyList<int> path, System.Func<int, Vector3> positionOf, System.Action<int> onStep, CancellationToken ct)
         {
+            Animator?.StopEmote();
             Animating = true;
             try
             {
@@ -98,6 +111,7 @@ namespace DiceTycoon.Client.Board
         /// <summary>传送：缩小消失 → 换位置 → 弹出</summary>
         public async UniTask TeleportAsync(Vector3 target, CancellationToken ct)
         {
+            Animator?.StopEmote();
             Animating = true;
             try
             {

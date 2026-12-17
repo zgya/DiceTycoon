@@ -7,7 +7,8 @@ using UnityEngine;
 namespace DiceTycoon.Client.Presentation
 {
     /// <summary>
-    /// 棋盘相关事件的表现：开局、回合、骰子、移动、经过起点、拘留、买地与升级。
+    /// 棋盘相关事件的表现：开局（切对局 BGM）、回合、骰子、移动（每跳一格一声）、经过起点、拘留、买地（星星）与升级（光柱）。
+    /// 事件类名本身对应的音效由 EventPlayer.EventStarted 自动触发（配表 TbSound），这里只触发“事件类名.场合”。
     /// 时长控制在服务器的动画预算（配表 animBudgetMs）之内，正常情况下不会积压。
     /// 金钱、卡牌、技能、效果、破产、结算的表现在 PlayPresenters。没有登记的事件不播放动画，只刷新画面。
     /// </summary>
@@ -23,6 +24,7 @@ namespace DiceTycoon.Client.Presentation
             set.Add<GameStartedEvent>(async (e, model, ct) =>
             {
                 board.Build(e.MapId);
+                if (c.Audio != null) c.Audio.PlayGameBgm(e.MapId);
                 cam.FitBoard(board.Layout.WorldBounds);
                 hud.ShowBanner("对局开始");
                 await Tween.Wait(0.6f, ct);
@@ -39,7 +41,11 @@ namespace DiceTycoon.Client.Presentation
                 hud.dice.HideImmediate();
                 var pawn = board.Pawn(e.Seat);
                 if (pawn != null) cam.Follow(pawn.transform);
-                if (e.Seat == c.MySeat) hud.ShowBanner("轮到你了！", 0.5f);
+                if (e.Seat == c.MySeat)
+                {
+                    hud.ShowBanner("轮到你了！", 0.5f);
+                    c.Sfx("TurnStartedEvent.Mine");
+                }
                 await Tween.Wait(0.3f, ct);
             });
 
@@ -58,12 +64,13 @@ namespace DiceTycoon.Client.Presentation
                 cam.Follow(pawn.transform, force: false);
                 if (e.Kind == MoveKind.Teleport)
                 {
+                    c.Sfx("PlayerMovedEvent.Teleport");
                     await pawn.TeleportAsync(board.PawnPosition(e.To, e.Seat), ct);
                 }
                 else
                 {
                     var path = e.Path != null && e.Path.Count > 0 ? (IReadOnlyList<int>)e.Path : new[] { e.To };
-                    await pawn.HopAlongAsync(path, i => board.PawnPosition(i, e.Seat), null, ct);
+                    await pawn.HopAlongAsync(path, i => board.PawnPosition(i, e.Seat), _ => c.Sfx("PlayerMovedEvent.Hop"), ct);
                 }
                 var tile = board.Tile(e.To);
                 if (tile != null) tile.FlashAsync(GameColors.Seat(e.Seat), ct).Forget();
@@ -72,14 +79,14 @@ namespace DiceTycoon.Client.Presentation
             set.Add<PassedStartEvent>(async (e, model, ct) =>
             {
                 c.Float($"经过起点 +{e.Reward:N0}", PresentationContext.Gain, c.Above(e.Seat), icon: AssetLoading.ArtNames.Coin);
-                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Happy);
+                c.Mood(e.Seat, AssetLoading.AvatarMood.Happy);
                 await Tween.Wait(0.35f, ct);
             });
 
             set.Add<SentToJailEvent>(async (e, model, ct) =>
             {
                 c.Float("进拘留所！", PresentationContext.Loss, c.Above(e.Seat));
-                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Crying, 2.5f);
+                c.Mood(e.Seat, AssetLoading.AvatarMood.Crying, 2.5f);
                 await Tween.Wait(0.4f, ct);
             });
 
@@ -96,8 +103,9 @@ namespace DiceTycoon.Client.Presentation
                 tile.SetOwner(e.Seat);
                 c.Float($"购入 {c.Lookup.TileName(e.TileIndex)}  -{e.Price:N0}", GameColors.Seat(e.Seat), tile.transform.position + Vector3.up * 0.5f,
                     icon: AssetLoading.ArtNames.Star);
-                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Happy);
+                c.Mood(e.Seat, AssetLoading.AvatarMood.Happy);
                 tile.FlashAsync(GameColors.Seat(e.Seat), ct, 0.6f).Forget();
+                if (c.Vfx != null) c.Vfx.BuyStars(tile.transform.position + Vector3.up * 0.25f, GameColors.Seat(e.Seat));
                 await tile.PunchAsync(ct);
                 await Tween.Wait(0.2f, ct);
             });
@@ -111,6 +119,7 @@ namespace DiceTycoon.Client.Presentation
                 var cost = e.Cost > 0 ? $"  -{e.Cost:N0}" : "（免费）";
                 c.Float($"升到 {e.Level} 级{cost}", PresentationContext.Gain, tile.transform.position + Vector3.up * 0.9f, icon: AssetLoading.ArtNames.Sparkle);
                 tile.FlashAsync(PresentationContext.Gain, ct, 0.6f).Forget();
+                if (c.Vfx != null) c.Vfx.UpgradePillar(tile.transform.position);
                 await tile.PunchAsync(ct);
                 await Tween.Wait(0.2f, ct);
             });

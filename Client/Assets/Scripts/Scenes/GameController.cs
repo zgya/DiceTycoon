@@ -27,6 +27,8 @@ namespace DiceTycoon.Client.Scenes
         private bool _leaving;
         private bool _cashInstant = true;
         private GameOverEvent _gameOver;
+        private VfxService _vfx;
+        private bool _resultMusic;
 
         private void Awake()
         {
@@ -45,7 +47,10 @@ namespace DiceTycoon.Client.Scenes
             hud.result.LobbyRequested = BackToLobby;
             hud.result.ReplayRequested = Rematch;
 
+            _vfx = new GameObject("Vfx").AddComponent<VfxService>();
+
             var player = App.Player;
+            player.EventStarted += App.Audio.PlayEvent;
             player.EventFinished += OnEventFinished;
             player.Rebuilt += OnRebuilt;
             App.Session.Lost += OnLost;
@@ -68,6 +73,8 @@ namespace DiceTycoon.Client.Scenes
                 Lookup = _lookup,
                 MySeat = App.Session.MySeat,
                 GameOver = ShowResult,
+                Audio = App.Audio,
+                Vfx = _vfx,
             };
             player.Attach(PlayPresenters.AddTo(BoardPresenters.Create(context), context));
         }
@@ -77,6 +84,7 @@ namespace DiceTycoon.Client.Scenes
             if (!App.IsInitialized) return;
             var player = App.Player;
             player.Detach();
+            player.EventStarted -= App.Audio.PlayEvent;
             player.EventFinished -= OnEventFinished;
             player.Rebuilt -= OnRebuilt;
             App.Session.Lost -= OnLost;
@@ -109,6 +117,7 @@ namespace DiceTycoon.Client.Scenes
             if (pawn != null) boardCamera.Follow(pawn.transform);
             _cashInstant = true;
             UpdateAssets();
+            if (!model.IsOver) App.Audio.PlayGameBgm(model.Snapshot.MapId);
             _lookup?.Bind(model);
             _ui?.OnModelChanged();
             // 重连时对局已经结束：直接显示结算
@@ -137,6 +146,21 @@ namespace DiceTycoon.Client.Scenes
             if (over != null) _gameOver = over;
             UpdateAssets();
             hud.result.Open(App.Tables, model, _gameOver, App.Session.Stats, hud.Assets);
+            if (!_resultMusic)
+            {
+                _resultMusic = true;
+                App.Audio.PlayBgmCue(MyRank(model) == 1 ? "Bgm.Win" : "Bgm.Lose", loop: false);
+            }
+        }
+
+        private int MyRank(DiceTycoon.Shared.Client.ClientGame model)
+        {
+            var seat = App.Session.MySeat;
+            if (_gameOver?.Rankings != null)
+                foreach (var r in _gameOver.Rankings)
+                    if (r.Seat == seat) return r.Rank;
+            var players = model.Snapshot.Players;
+            return seat >= 0 && seat < players.Count ? players[seat].Rank ?? 0 : 0;
         }
 
         private void OnLost()

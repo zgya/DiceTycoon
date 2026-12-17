@@ -160,4 +160,15 @@
         <var name="name" type="string"/>
     </bean>
     <table name="TbAiName" value="AiNameDef" index="id" input="ai_name.xlsx"/>
+
+    <!-- ========== 音频（只有客户端用） ========== -->
+    <bean name="SoundDef">
+        <var name="id" type="string" comment="触发键：事件类名（如 DiceRolledEvent，播放该事件时自动触发）、事件类名.场合（如 TurnStartedEvent.Mine）、Ui.* 或 Bgm.*"/>
+        <var name="clips" type="(list#sep=,),string" comment="资源名（sfx_* / bgm_*），多个时随机挑一个"/>
+        <var name="volume" type="float" comment="0–1，再乘上玩家设置的音量"/>
+        <var name="pitchJitter" type="float" comment="音高随机浮动幅度，0.05 = ±5%（只用于音效）"/>
+        <var name="minIntervalMs" type="int" comment="同一触发键两次播放的最短间隔，防止叠成一片"/>
+        <var name="desc" type="string"/>
+    </bean>
+    <table name="TbSound" value="SoundDef" index="id" input="sound.xlsx"/>
 </module>

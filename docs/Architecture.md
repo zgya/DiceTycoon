@@ -404,6 +404,17 @@ public interface IPlayerAgent {
 - **结算**：`GameOver` 表现结束后打开 `ResultPanel`（排名来自 `GameOverEvent`；快照恢复时按快照名次）。“再来一局”设置 `App.RematchMapId`，回到大厅后自动用同一张地图开始匹配。
 - **头像表情**：配表 `avatarArt` 是前缀，`ArtNames.Avatar(prefix, mood)` 拼 `_01`–`_04`；收租得意、交租惊讶、破产哭泣，几秒后恢复。
 
+### 7.7 音频、特效与棋子动作（提示词 ⑪）
+- **AudioService**（挂在 App 物体上，跨场景）：BGM 两个 AudioSource 交叉淡入淡出；音效用 12 个 AudioSource 的对象池，都在用时抢占最早开始的那个；音量存在 `AppSettings`（PlayerPrefs），大厅设置界面拖动即生效、取消恢复。
+- **事件 → 音效在配表 `TbSound`（sound.xlsx）**，按“触发键”查：
+  - 事件类名（`DiceRolledEvent`）：`EventPlayer.EventStarted` 在事件开始播放时自动触发，跳过动画的追赶阶段不出声；
+  - `事件类名.场合`（`PlayerMovedEvent.Hop`、`TurnStartedEvent.Mine`、`MonopolyChangedEvent.Gained`）：由表现层 `PresentationContext.Sfx` 触发；
+  - `Ui.Tap`（`UiClickSound`，UIFactory 创建的按钮都带）、`Ui.Tick`（轮到自己时倒计时最后 5 秒）、`Ui.Error`；`Bgm.Lobby` / `Bgm.Game` / `Bgm.Win` / `Bgm.Lose`（对局 BGM 优先用 `TbMap.bgm`）。
+  - 表里没有的触发键直接静音，所以加音效、换音效只改表；`ConfigTableTests` 检查触发键对应真实事件、资源名合规。
+- **音频资源**：`tools/audio_gen.py` 用 Python 标准库合成（可复现），输出到 `Resources/GameRes/sfx|bgm/<资源名>.wav`；换成外部音频时覆盖同名文件即可。导入参数由 `AudioImportSettings` 设置（BGM 流式 + Vorbis，音效加载时解压 + ADPCM，都转单声道）。
+- **VfxService**（Game 场景运行时创建）：购买星星、升级光柱、破产灰烟，粒子系统在代码里创建，每种一个对象池；贴图是 `fx_*` 正式图，材质复制项目默认的精灵材质（URP 2D）。金币拖尾在 `CoinFlyLayer`：HUD 是 Screen Space Overlay，粒子画不上去，用池化的 Image 实现。
+- **PawnAnimator**（Pawn.prefab）：待机呼吸（三个棋子错开相位）、开心蹦两下、惊讶一跳、沮丧压扁歪头；由 `PresentationContext.Mood` 和头像表情同时触发，移动开始时打断。全部用项目的 `Tween`（受 EventPlayer 加速 / 跳过控制），没有引入 DOTween；棋子是单张立绘，不需要 2D Animation 绑骨。
+
 ---
 
 ## 8. 时序图：一个完整回合
