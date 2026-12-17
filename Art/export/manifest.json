@@ -1,0 +1,1578 @@
+{
+ "version": 1,
+ "sprites": [
+  {
+   "name": "bg_snowtown_board_01",
+   "path": "bg/bg_snowtown_board_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 4096,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_flag_01",
+   "path": "building/building_common_flag_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_flagcloth_01",
+   "path": "building/building_common_flagcloth_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_lv1_01",
+   "path": "building/building_common_lv1_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_lv2_01",
+   "path": "building/building_common_lv2_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_lv3_01",
+   "path": "building/building_common_lv3_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "building_common_lv4_01",
+   "path": "building/building_common_lv4_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_back_01",
+   "path": "card/card_chance_back_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "card",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_bail_01",
+   "path": "card/card_chance_bail_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_bike_01",
+   "path": "card/card_chance_bike_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_builders_01",
+   "path": "card/card_chance_builders_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_busking_01",
+   "path": "card/card_chance_busking_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_early_bird_01",
+   "path": "card/card_chance_early_bird_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_frame_01",
+   "path": "card/card_chance_frame_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "card",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_lost_01",
+   "path": "card/card_chance_lost_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_rent_free_01",
+   "path": "card/card_chance_rent_free_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_scratch_01",
+   "path": "card/card_chance_scratch_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_spring_shoes_01",
+   "path": "card/card_chance_spring_shoes_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_chance_tricycle_01",
+   "path": "card/card_chance_tricycle_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_back_01",
+   "path": "card/card_fate_back_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "card",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_birthday_01",
+   "path": "card/card_fate_birthday_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_charity_01",
+   "path": "card/card_fate_charity_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_coat_01",
+   "path": "card/card_fate_coat_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_dentist_01",
+   "path": "card/card_fate_dentist_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_frame_01",
+   "path": "card/card_fate_frame_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "card",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_hotpot_01",
+   "path": "card/card_fate_hotpot_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_leak_01",
+   "path": "card/card_fate_leak_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_red_light_01",
+   "path": "card/card_fate_red_light_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_rent_notice_01",
+   "path": "card/card_fate_rent_notice_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_roadblock_01",
+   "path": "card/card_fate_roadblock_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "card_fate_subsidy_01",
+   "path": "card/card_fate_subsidy_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_avatar_01",
+   "path": "char/char_doudou_avatar_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_avatar_02",
+   "path": "char/char_doudou_avatar_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_avatar_03",
+   "path": "char/char_doudou_avatar_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_avatar_04",
+   "path": "char/char_doudou_avatar_04.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_pawn_01",
+   "path": "char/char_doudou_pawn_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_doudou_portrait_01",
+   "path": "char/char_doudou_portrait_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_avatar_01",
+   "path": "char/char_lizi_avatar_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_avatar_02",
+   "path": "char/char_lizi_avatar_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_avatar_03",
+   "path": "char/char_lizi_avatar_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_avatar_04",
+   "path": "char/char_lizi_avatar_04.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_pawn_01",
+   "path": "char/char_lizi_pawn_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_lizi_portrait_01",
+   "path": "char/char_lizi_portrait_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_avatar_01",
+   "path": "char/char_maimai_avatar_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_avatar_02",
+   "path": "char/char_maimai_avatar_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_avatar_03",
+   "path": "char/char_maimai_avatar_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_avatar_04",
+   "path": "char/char_maimai_avatar_04.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_pawn_01",
+   "path": "char/char_maimai_pawn_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_maimai_portrait_01",
+   "path": "char/char_maimai_portrait_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_avatar_01",
+   "path": "char/char_momo_avatar_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_avatar_02",
+   "path": "char/char_momo_avatar_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_avatar_03",
+   "path": "char/char_momo_avatar_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_avatar_04",
+   "path": "char/char_momo_avatar_04.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_pawn_01",
+   "path": "char/char_momo_pawn_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.0
+   ],
+   "atlas": "char",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "char_momo_portrait_01",
+   "path": "char/char_momo_portrait_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_confetti_01",
+   "path": "fx/fx_common_confetti_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_heart_01",
+   "path": "fx/fx_common_heart_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_smoke_01",
+   "path": "fx/fx_common_smoke_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_snowflake_01",
+   "path": "fx/fx_common_snowflake_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_sparkle_01",
+   "path": "fx/fx_common_sparkle_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "fx_common_star_01",
+   "path": "fx/fx_common_star_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "fx",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_buff_injunction_01",
+   "path": "icon/icon_buff_injunction_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_buff_rent_double_01",
+   "path": "icon/icon_buff_rent_double_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_buff_rent_up_01",
+   "path": "icon/icon_buff_rent_up_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_buff_roadblock_01",
+   "path": "icon/icon_buff_roadblock_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_buff_spring_shoes_01",
+   "path": "icon/icon_buff_spring_shoes_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_ai_01",
+   "path": "icon/icon_common_ai_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_assets_01",
+   "path": "icon/icon_common_assets_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_close_01",
+   "path": "icon/icon_common_close_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_coin_01",
+   "path": "icon/icon_common_coin_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_crown_01",
+   "path": "icon/icon_common_crown_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_medal_01",
+   "path": "icon/icon_common_medal_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_medal_02",
+   "path": "icon/icon_common_medal_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_medal_03",
+   "path": "icon/icon_common_medal_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_offline_01",
+   "path": "icon/icon_common_offline_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_settings_01",
+   "path": "icon/icon_common_settings_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_timer_01",
+   "path": "icon/icon_common_timer_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_common_trustee_01",
+   "path": "icon/icon_common_trustee_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_doudou_active_01",
+   "path": "icon/icon_skill_doudou_active_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_doudou_passive_01",
+   "path": "icon/icon_skill_doudou_passive_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_lizi_active_01",
+   "path": "icon/icon_skill_lizi_active_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_lizi_passive_01",
+   "path": "icon/icon_skill_lizi_passive_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_maimai_active_01",
+   "path": "icon/icon_skill_maimai_active_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_maimai_passive_01",
+   "path": "icon/icon_skill_maimai_passive_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_momo_active_01",
+   "path": "icon/icon_skill_momo_active_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "icon_skill_momo_passive_01",
+   "path": "icon/icon_skill_momo_passive_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "icon",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "logo_common_title_01",
+   "path": "logo/logo_common_title_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_amusement_01",
+   "path": "tile/tile_snowtown_amusement_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4626
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_bakery_01",
+   "path": "tile/tile_snowtown_bakery_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4508
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_book_01",
+   "path": "tile/tile_snowtown_book_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4338
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_candy_01",
+   "path": "tile/tile_snowtown_candy_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4387
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_chance_01",
+   "path": "tile/tile_snowtown_chance_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4587
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_coffee_01",
+   "path": "tile/tile_snowtown_coffee_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.5419
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_fate_01",
+   "path": "tile/tile_snowtown_fate_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.453
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_flower_01",
+   "path": "tile/tile_snowtown_flower_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4579
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_garden_01",
+   "path": "tile/tile_snowtown_garden_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4622
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_jail_01",
+   "path": "tile/tile_snowtown_jail_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.3376
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_lake_01",
+   "path": "tile/tile_snowtown_lake_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.5432
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_police_01",
+   "path": "tile/tile_snowtown_police_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.389
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_rest_01",
+   "path": "tile/tile_snowtown_rest_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4758
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_start_01",
+   "path": "tile/tile_snowtown_start_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.3584
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_station_01",
+   "path": "tile/tile_snowtown_station_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4326
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "tile_snowtown_tax_01",
+   "path": "tile/tile_snowtown_tax_01.png",
+   "ppu": 256,
+   "pivot": [
+    0.5,
+    0.4403
+   ],
+   "atlas": "board",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_boot_bg_01",
+   "path": "ui/ui_boot_bg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_charselect_bg_01",
+   "path": "ui/ui_charselect_bg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_common_banner_01",
+   "path": "ui/ui_common_banner_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_button_01",
+   "path": "ui/ui_common_button_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_button_02",
+   "path": "ui/ui_common_button_02.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_button_03",
+   "path": "ui/ui_common_button_03.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_dialog_01",
+   "path": "ui/ui_common_dialog_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_panel_01",
+   "path": "ui/ui_common_panel_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_common_toast_01",
+   "path": "ui/ui_common_toast_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_game_dice_01",
+   "path": "ui/ui_game_dice_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_game_playercard_01",
+   "path": "ui/ui_game_playercard_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": true
+  },
+  {
+   "name": "ui_game_progress_01",
+   "path": "ui/ui_game_progress_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_game_progressbg_01",
+   "path": "ui/ui_game_progressbg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_game_ring_01",
+   "path": "ui/ui_game_ring_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_lobby_bg_01",
+   "path": "ui/ui_lobby_bg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_match_bg_01",
+   "path": "ui/ui_match_bg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_result_bg_01",
+   "path": "ui/ui_result_bg_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_snowtown_thumb_01",
+   "path": "ui/ui_snowtown_thumb_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc8",
+   "maxSize": 2048,
+   "nineslice": false
+  }
+ ]
+}

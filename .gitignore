@@ -43,6 +43,8 @@ TestResults/
 
 # ===== Luban =====
 /tools/luban/
+/tools/.venv/
+/Art/export/.cache.json
 /Tables/.cache.meta
 
 # ===== 鏋勫缓浜х墿 =====

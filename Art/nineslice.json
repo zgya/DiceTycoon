@@ -1,0 +1,12 @@
+{
+  "borders": [
+    {"name": "ui_common_banner_01", "border": [164, 116, 164, 49]},
+    {"name": "ui_common_button_01", "border": [22, 32, 24, 31]},
+    {"name": "ui_common_button_02", "border": [21, 32, 24, 31]},
+    {"name": "ui_common_button_03", "border": [23, 32, 26, 32]},
+    {"name": "ui_common_dialog_01", "border": [102, 82, 95, 197]},
+    {"name": "ui_common_panel_01", "border": [55, 59, 55, 57]},
+    {"name": "ui_common_toast_01", "border": [34, 14, 29, 28]},
+    {"name": "ui_game_playercard_01", "border": [240, 67, 103, 93]}
+  ]
+}
