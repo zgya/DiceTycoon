@@ -1,28 +1,24 @@
 using System.Collections.Generic;
-using System.Threading;
 using Cysharp.Threading.Tasks;
 using DiceTycoon.Client.Board;
-using DiceTycoon.Client.UI;
-using DiceTycoon.Config;
-using DiceTycoon.Shared.Client;
 using DiceTycoon.Shared.Protocol;
 using UnityEngine;
 
 namespace DiceTycoon.Client.Presentation
 {
     /// <summary>
-    /// 棋盘相关事件的表现（提示词⑧：开局、回合、骰子、移动、经过起点、金额与地产的简单反馈）。
+    /// 棋盘相关事件的表现：开局、回合、骰子、移动、经过起点、拘留、买地与升级。
     /// 时长控制在服务器的动画预算（配表 animBudgetMs）之内，正常情况下不会积压。
-    /// 卡牌、技能、租金等完整表现在提示词⑩补充；没有登记的事件不播放动画，只刷新画面。
+    /// 金钱、卡牌、技能、效果、破产、结算的表现在 PlayPresenters。没有登记的事件不播放动画，只刷新画面。
     /// </summary>
     public static class BoardPresenters
     {
-        private static readonly Color Gain = new Color32(0xFF, 0xE0, 0x66, 0xFF);
-        private static readonly Color Loss = new Color32(0xFF, 0x7A, 0x7A, 0xFF);
-
-        public static PresenterSet Create(BoardView board, BoardCamera cam, GameHud hud, Tables tables)
+        public static PresenterSet Create(PresentationContext c)
         {
             var set = new PresenterSet();
+            var board = c.Board;
+            var cam = c.Camera;
+            var hud = c.Hud;
 
             set.Add<GameStartedEvent>(async (e, model, ct) =>
             {
@@ -43,13 +39,13 @@ namespace DiceTycoon.Client.Presentation
                 hud.dice.HideImmediate();
                 var pawn = board.Pawn(e.Seat);
                 if (pawn != null) cam.Follow(pawn.transform);
+                if (e.Seat == c.MySeat) hud.ShowBanner("轮到你了！", 0.5f);
                 await Tween.Wait(0.3f, ct);
             });
 
             set.Add<TurnSkippedEvent>(async (e, model, ct) =>
             {
-                var pawn = board.Pawn(e.Seat);
-                if (pawn != null) hud.floatText.Show("拘留中，跳过", Loss, pawn.transform.position);
+                c.Float("拘留中，跳过本回合", PresentationContext.Loss, c.Above(e.Seat, 0.3f));
                 await Tween.Wait(0.4f, ct);
             });
 
@@ -75,27 +71,22 @@ namespace DiceTycoon.Client.Presentation
 
             set.Add<PassedStartEvent>(async (e, model, ct) =>
             {
-                var pawn = board.Pawn(e.Seat);
-                var pos = pawn != null ? pawn.transform.position : board.TileWorld(0);
-                hud.floatText.Show($"经过起点 +{e.Reward:N0}", Gain, pos + Vector3.up * 0.6f);
+                c.Float($"经过起点 +{e.Reward:N0}", PresentationContext.Gain, c.Above(e.Seat), icon: AssetLoading.ArtNames.Coin);
+                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Happy);
                 await Tween.Wait(0.35f, ct);
-            });
-
-            set.Add<MoneyChangedEvent>((e, model, ct) =>
-            {
-                // 经过起点已经单独飘字
-                if (e.Reason == MoneyReason.StartReward || e.Delta == 0) return UniTask.CompletedTask;
-                var pawn = board.Pawn(e.Seat);
-                if (pawn != null)
-                    hud.floatText.Show((e.Delta > 0 ? "+" : "") + e.Delta.ToString("N0"), e.Delta > 0 ? Gain : Loss, pawn.transform.position + Vector3.up * 0.3f);
-                return UniTask.CompletedTask;
             });
 
             set.Add<SentToJailEvent>(async (e, model, ct) =>
             {
-                var pawn = board.Pawn(e.Seat);
-                if (pawn != null) hud.floatText.Show("进拘留所！", Loss, pawn.transform.position + Vector3.up * 0.6f);
+                c.Float("进拘留所！", PresentationContext.Loss, c.Above(e.Seat));
+                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Crying, 2.5f);
                 await Tween.Wait(0.4f, ct);
+            });
+
+            set.Add<ReleasedFromJailEvent>(async (e, model, ct) =>
+            {
+                c.Float("出拘留所", PresentationContext.Neutral, c.Above(e.Seat));
+                await Tween.Wait(0.3f, ct);
             });
 
             set.Add<PropertyBoughtEvent>(async (e, model, ct) =>
@@ -103,31 +94,34 @@ namespace DiceTycoon.Client.Presentation
                 var tile = board.Tile(e.TileIndex);
                 if (tile == null) return;
                 tile.SetOwner(e.Seat);
-                hud.floatText.Show("购入 " + tile.Property?.Name, GameColors.Seat(e.Seat), tile.transform.position + Vector3.up * 0.5f);
+                c.Float($"购入 {c.Lookup.TileName(e.TileIndex)}  -{e.Price:N0}", GameColors.Seat(e.Seat), tile.transform.position + Vector3.up * 0.5f,
+                    icon: AssetLoading.ArtNames.Star);
+                hud.SetMood(e.Seat, AssetLoading.AvatarMood.Happy);
+                tile.FlashAsync(GameColors.Seat(e.Seat), ct, 0.6f).Forget();
                 await tile.PunchAsync(ct);
+                await Tween.Wait(0.2f, ct);
             });
 
             set.Add<PropertyUpgradedEvent>(async (e, model, ct) =>
             {
                 var tile = board.Tile(e.TileIndex);
                 if (tile == null) return;
+                cam.Focus(tile.transform.position, force: false);
                 tile.SetLevel(e.Level);
-                hud.floatText.Show($"升到 {e.Level} 级", Gain, tile.transform.position + Vector3.up * 0.8f);
+                var cost = e.Cost > 0 ? $"  -{e.Cost:N0}" : "（免费）";
+                c.Float($"升到 {e.Level} 级{cost}", PresentationContext.Gain, tile.transform.position + Vector3.up * 0.9f, icon: AssetLoading.ArtNames.Sparkle);
+                tile.FlashAsync(PresentationContext.Gain, ct, 0.6f).Forget();
                 await tile.PunchAsync(ct);
+                await Tween.Wait(0.2f, ct);
             });
 
-            set.Add<PlayerBankruptEvent>(async (e, model, ct) =>
+            set.Add<PropertyDowngradedEvent>(async (e, model, ct) =>
             {
-                var pawn = board.Pawn(e.Seat);
-                if (pawn != null) hud.floatText.Show("破产", Loss, pawn.transform.position + Vector3.up * 0.6f);
-                await Tween.Wait(0.8f, ct);
-            });
-
-            set.Add<GameOverEvent>((e, model, ct) =>
-            {
-                cam.ShowAll();
-                hud.ShowBanner("对局结束");
-                return UniTask.CompletedTask;
+                var tile = board.Tile(e.TileIndex);
+                if (tile == null) return;
+                tile.SetLevel(e.Level);
+                c.Float($"拆除 1 级 +{e.Refund:N0}", PresentationContext.Neutral, tile.transform.position + Vector3.up * 0.8f);
+                await tile.PunchAsync(ct);
             });
 
             return set;

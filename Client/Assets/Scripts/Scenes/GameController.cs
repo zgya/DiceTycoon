@@ -10,8 +10,9 @@ using UnityEngine;
 namespace DiceTycoon.Client.Scenes
 {
     /// <summary>
-    /// Game 场景：把棋盘、镜头、HUD 接到 EventPlayer 上。
+    /// Game 场景：把棋盘、镜头、HUD、操作界面接到 EventPlayer 上。
     /// 画面一律按 EventPlayer.Presented 显示：每播完一个事件刷新一次，快照时整体重建。
+    /// 交互逻辑在 GamePlayUI；事件表现在 BoardPresenters / PlayPresenters。
     /// </summary>
     public sealed class GameController : MonoBehaviour
     {
@@ -20,8 +21,12 @@ namespace DiceTycoon.Client.Scenes
         public GameHud hud;
         public ToastView toast;
 
+        private GamePlayUI _ui;
+        private ClientLookup _lookup;
         private bool _lost;
         private bool _leaving;
+        private bool _cashInstant = true;
+        private GameOverEvent _gameOver;
 
         private void Awake()
         {
@@ -33,13 +38,19 @@ namespace DiceTycoon.Client.Scenes
             // 已进入对局，匹配/选角状态用完了
             App.Match.Reset();
             board.Init(App.Tables);
+            _lookup = new ClientLookup(App.Tables);
+            _ui = new GamePlayUI(hud, board, boardCamera, toast, App.Tables, _lookup);
             hud.backButton.onClick.AddListener(BackToLobby);
             hud.overviewButton.onClick.AddListener(boardCamera.ShowAll);
+            hud.result.LobbyRequested = BackToLobby;
+            hud.result.ReplayRequested = Rematch;
 
             var player = App.Player;
             player.EventFinished += OnEventFinished;
             player.Rebuilt += OnRebuilt;
             App.Session.Lost += OnLost;
+            App.Net.Kicked += OnKicked;
+            App.Net.ReconnectRejected += OnReconnectRejected;
 
             if (!App.Session.Active || player.Presented == null)
             {
@@ -48,7 +59,17 @@ namespace DiceTycoon.Client.Scenes
             }
 
             OnRebuilt();
-            player.Attach(BoardPresenters.Create(board, boardCamera, hud, App.Tables));
+            var context = new PresentationContext
+            {
+                Board = board,
+                Camera = boardCamera,
+                Hud = hud,
+                Tables = App.Tables,
+                Lookup = _lookup,
+                MySeat = App.Session.MySeat,
+                GameOver = ShowResult,
+            };
+            player.Attach(PlayPresenters.AddTo(BoardPresenters.Create(context), context));
         }
 
         private void OnDestroy()
@@ -59,11 +80,20 @@ namespace DiceTycoon.Client.Scenes
             player.EventFinished -= OnEventFinished;
             player.Rebuilt -= OnRebuilt;
             App.Session.Lost -= OnLost;
+            App.Net.Kicked -= OnKicked;
+            App.Net.ReconnectRejected -= OnReconnectRejected;
         }
 
         private void OnEventFinished(GameEvent e)
         {
-            board.SyncFrom(App.Player.Presented);
+            var model = App.Player.Presented;
+            board.SyncFrom(model);
+            // 总资产只在会变的事件之后重算（要从快照生成一份视图）
+            if (e is MoneyChangedEvent || e is PropertyBoughtEvent || e is PropertyUpgradedEvent || e is PropertyDowngradedEvent ||
+                e is PropertyOwnerChangedEvent || e is GameStartedEvent || e is PlayerBankruptEvent)
+                UpdateAssets();
+            if (e is GameOverEvent over) _gameOver = over;
+            _ui.OnModelChanged();
         }
 
         /// <summary>开局或快照：整体重建画面</summary>
@@ -77,20 +107,71 @@ namespace DiceTycoon.Client.Scenes
             if (firstBuild) boardCamera.FitBoard(board.Layout.WorldBounds);
             var pawn = board.Pawn(model.Snapshot.CurrentSeat);
             if (pawn != null) boardCamera.Follow(pawn.transform);
+            _cashInstant = true;
+            UpdateAssets();
+            _lookup?.Bind(model);
+            _ui?.OnModelChanged();
+            // 重连时对局已经结束：直接显示结算
+            if (model.IsOver) ShowResult(null);
+        }
+
+        private void UpdateAssets()
+        {
+            var model = App.Player.Presented;
+            if (model?.Snapshot == null) return;
+            try
+            {
+                hud.Assets = model.TotalAssetsAll();
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("[Game] 计算总资产失败：" + ex.Message);
+            }
+        }
+
+        private void ShowResult(GameOverEvent over)
+        {
+            if (this == null) return;
+            var model = App.Player.Presented;
+            if (model?.Snapshot == null) return;
+            if (over != null) _gameOver = over;
+            UpdateAssets();
+            hud.result.Open(App.Tables, model, _gameOver, App.Session.Stats, hud.Assets);
         }
 
         private void OnLost()
         {
             _lost = true;
-            toast.Show("对局已结束（断线期间）", 4f);
+            hud.dialog.Open("对局已结束", "断线期间这局对局已经结束了。", "返回大厅", BackToLobby);
+        }
+
+        private void OnKicked(KickedPush k)
+        {
+            var reason = k.Reason == KickReason.DuplicateLogin ? "你的账号在其他设备登录了。" : k.Reason == KickReason.ServerShutdown ? "服务器维护中。" : "你已被移出服务器。";
+            hud.dialog.Open("连接已断开", reason, "返回大厅", BackToLobby);
+        }
+
+        private void OnReconnectRejected(ErrorCode code)
+        {
+            hud.dialog.Open("重连失败", ErrorText.Of(code), "返回大厅", BackToLobby);
         }
 
         private void Update()
         {
             var model = App.Player.Presented;
-            hud.Refresh(model, App.Tables, App.Player, App.Net.Clock.NowMs);
+            var now = App.Net.Clock.NowMs;
+            hud.Refresh(model, App.Tables, App.Player, now, _cashInstant);
+            _cashInstant = false;
+            _ui.Update(model, App.Player, now);
             var over = _lost || (model?.IsOver ?? false);
-            hud.backButton.gameObject.SetActive(over || App.Net.State == NetState.Offline);
+            hud.backButton.gameObject.SetActive((over && !hud.result.IsVisible) || App.Net.State == NetState.Offline);
+        }
+
+        private void Rematch()
+        {
+            var mapId = App.Player.Presented?.Snapshot?.MapId ?? App.Session.LastMapId;
+            App.RematchMapId = mapId;
+            BackToLobby();
         }
 
         private void BackToLobby()

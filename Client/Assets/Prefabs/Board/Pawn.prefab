@@ -101,6 +101,7 @@ MonoBehaviour:
   shape: 0
   placeholderColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
   size: {x: 1, y: 1}
+  tintArt: 0
 --- !u!1 &2060631407659503687
 GameObject:
   m_ObjectHideFlags: 0

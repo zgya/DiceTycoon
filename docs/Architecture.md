@@ -161,7 +161,7 @@ stateDiagram-v2
 | | `RoundStarted` | `round` |
 | | `TurnStarted` | `seat` |
 | | `TurnSkipped` | `seat`、`reason`（Jailed） |
-| | `AwaitingInput` | `seat`、`phase`、`deadlineMs`、`options`（可购买的格子和价格、可升级格子和费用；只对本人完整，其他人只看到 phase 和 deadline） |
+| | `AwaitingInput` | `seat`、`phase`、`deadlineMs`、`options`（可购买的格子和价格、可升级格子和费用、可用手牌和技能及其**合法目标** `cardTargets`/`skillTargets`；只对本人完整，其他人只看到 phase 和 deadline） |
 | | `TurnEnded` | `seat` |
 | | `GameOver` | `reason`（LastSurvivor / MaxRounds）、`rankings[] {seat, totalAssets, cash, bankruptRound?}`、`stats` |
 | 移动 | `DiceRolled` | `seat`、`values[]`、`total`、`fixed`（是否为指定点数） |
@@ -380,7 +380,7 @@ public interface IPlayerAgent {
   动画只负责过程，最终画面由同步保证；没有登记表现的事件直接应用。
 - **加速**：积压超过 3 个开始加速（最高 ×4）；超过 40 个直接跳过动画（`Tween.Instant`）。单个表现最长 10 秒，超时会跳过，但事件照常应用。
 - **快照**（重连或断档）：取消当前动画、清空队列，用快照副本重建 `Presented` 并触发 `Rebuilt`，界面整体重建（正在动画中的棋子也强制放到位）。`ClientGame` 会原地修改快照，所以交出去前要用 `GameSession.CloneSnapshot()` 复制一份。
-- **输入锁**：`EventPlayer.InputLocked` 在播放中或队列非空时为 true，提示词⑩的操作界面据此决定能否操作。
+- **输入锁**：`EventPlayer.InputLocked` 在播放中或队列非空时为 true，操作界面（§7.6）据此决定能否操作。
 - **跨场景**：`EventPlayer` 常驻在 `App` 上。Game 场景 `Attach(presenters)` 后开始播放，卸载时 `Detach`。切场景期间事件留在队列里。
 - **时长**：在配表 `animBudgetMs` 的预算以内：骰子 0.75 秒加落定（预算 1200ms），每格 0.2 秒（预算 250ms）。服务器按预算等待，所以正常情况下不会积压。
 - **补间**：全部走 `Presentation/Tween`（目前用 UniTask 实现，以后接 DOTween 只改这一个文件），并受全局 `Speed`、`Instant` 控制。
@@ -391,6 +391,18 @@ public interface IPlayerAgent {
   - 双指缩放、单指拖拽（编辑器里用滚轮和鼠标拖拽）；
   - 平滑跟随当前玩家或移动中的棋子；
   - 手动操作后 4 秒内不自动跟随，轮到新玩家时立即恢复。
+
+### 7.6 玩法界面（GamePlayUI）
+- **结构**：`GameController`（场景接线）→ `GamePlayUI`（普通类，交互逻辑）+ `BoardPresenters` / `PlayPresenters`（事件表现）。所有界面组件都在 `GameHud.prefab` 里，由 Tools/Build UI 生成。
+- **能否操作** = 轮到自己 && `!InputLocked` && 在线 && 没有请求在途 && 上次被接受的 Intent 之后已经收到新事件（防连点：服务器先回 `IntentResp` 再推事件）。
+- **选项全部来自服务器**：买地价格 `BuyPrice`（已含折扣）、可升级地产 `Upgrades`、可用手牌 `UsableCardInstanceIds`、技能 `CanUseSkill`，以及卡牌/技能的合法目标 `CardTargets` / `SkillTargets`（`TurnFlow.BuildOptions` 用规则引擎算好）。客户端的选择模式只高亮这些候选，不判断合法性。只有一个空目标时直接发送，不进入选择模式。
+- **选择模式**：顶部提示条列出候选按钮；选地产也可以点棋盘上高亮的格子（`BoardCamera.Tapped` → `BoardView.TileAt` 菱形命中），选对手也可以点玩家栏。
+- **展示用数值**：总资产用 `ClientGame.TotalAssetsAll()`、格子当前租金用 `ClientGame.DisplayRent()`，内部调用与服务器相同的 `Economy` 公式（只读，不产生结果）；`ClientGameTests` 校验总资产与服务器一致。
+- **本局数据**：`GameSession.Stats`（`Shared/Client/GameStats`）按收到的事件累加；中途用快照恢复时标记为不完整。
+- **错误处理**：`InvalidPhase` / `NotYourTurn`（超时竞争）只弹 Toast；其他错误码弹 `MessageDialog`。被踢、重连被拒、断线期间对局结束也弹窗并提供“返回大厅”。
+- **断线**：`ReconnectOverlay` 在重连中或等待 `ReconnectResp` 时遮住全部输入。托管时显示 `HostingBar`，点击发 `CancelHosting`。
+- **结算**：`GameOver` 表现结束后打开 `ResultPanel`（排名来自 `GameOverEvent`；快照恢复时按快照名次）。“再来一局”设置 `App.RematchMapId`，回到大厅后自动用同一张地图开始匹配。
+- **头像表情**：配表 `avatarArt` 是前缀，`ArtNames.Avatar(prefix, mood)` 拼 `_01`–`_04`；收租得意、交租惊讶、破产哭泣，几秒后恢复。
 
 ---
 

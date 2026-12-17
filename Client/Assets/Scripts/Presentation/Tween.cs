@@ -96,8 +96,16 @@ namespace DiceTycoon.Client.Presentation
         public static async UniTask Punch(Transform tr, float amount, float duration, CancellationToken ct)
         {
             var baseScale = tr.localScale;
-            await Scale(tr, baseScale * (1 + amount), duration * 0.35f, Ease.OutQuad, ct);
-            await Scale(tr, baseScale, duration * 0.65f, Ease.OutBack, ct);
+            try
+            {
+                await Scale(tr, baseScale * (1 + amount), duration * 0.35f, Ease.OutQuad, ct);
+                await Scale(tr, baseScale, duration * 0.65f, Ease.OutBack, ct);
+            }
+            finally
+            {
+                // 被取消时也要恢复原大小
+                if (tr != null) tr.localScale = baseScale;
+            }
         }
 
         public static UniTask Fade(CanvasGroup group, float to, float duration, CancellationToken ct)

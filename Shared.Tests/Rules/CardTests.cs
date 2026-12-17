@@ -210,6 +210,35 @@ public class CardTests
     }
 
     [Fact]
+    public void 等待掷骰的选项_带上每张可用手牌和主动技能的合法目标()
+    {
+        // 测试配表的 3 号角色：精准投递，目标为点数 1–6
+        var g = Create(3);
+        g.Own(9, 0);
+        g.Own(11, 0, 4);
+        var c09 = g.GiveCard(0, "C09");
+        var c07 = g.GiveCard(0, "C07");
+
+        var opts = TurnFlow.BuildOptions(g.Engine.CreateContext(g.State), 0, Phase.PreRoll);
+
+        // 装修队只能选没满级的自己的地产；免租券是自动卡，不在可用列表中
+        var card = Assert.Single(opts.CardTargets);
+        Assert.Equal(c09, card.InstanceId);
+        Assert.Equal(9, Assert.Single(card.Targets).TileIndex);
+        Assert.Equal(opts.UsableCardInstanceIds, opts.CardTargets.Select(c => c.InstanceId).ToList());
+        Assert.DoesNotContain(c07, opts.UsableCardInstanceIds);
+
+        Assert.True(opts.CanUseSkill);
+        Assert.Equal(Enumerable.Range(1, 6), opts.SkillTargets.Select(t => t.Number!.Value));
+        Assert.Equal(g.Engine.GetSkillTargets(g.State, 0).Count, opts.SkillTargets.Count);
+
+        // 别的阶段没有目标
+        var manage = TurnFlow.BuildOptions(g.Engine.CreateContext(g.State), 0, Phase.Manage);
+        Assert.Empty(manage.CardTargets);
+        Assert.Empty(manage.SkillTargets);
+    }
+
+    [Fact]
     public void 手牌上限3张_满了时新的手牌卡直接丢弃()
     {
         var g = Create();

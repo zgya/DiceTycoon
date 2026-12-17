@@ -29,6 +29,13 @@ namespace DiceTycoon.Client.Board
         private Vector3 _lastDragWorld;
         private bool _dragging;
         private float _lastPinchDistance;
+        private Vector2 _pressScreen;
+        private bool _tapCandidate;
+
+        /// <summary>点击棋盘（按下到抬起移动很小、不在 UI 上、不是双指）：参数是世界坐标</summary>
+        public event System.Action<Vector3> Tapped;
+        /// <summary>移动超过这个像素数就算拖拽而不是点击</summary>
+        public float tapSlop = 24f;
 
         public Camera Camera => _cam != null ? _cam : (_cam = GetComponent<Camera>());
 
@@ -110,6 +117,7 @@ namespace DiceTycoon.Client.Board
                     _lastPinchDistance = dist;
                 }
                 _dragging = false;
+                _tapCandidate = false;
                 return;
             }
             _lastPinchDistance = 0;
@@ -125,6 +133,8 @@ namespace DiceTycoon.Client.Board
                 var overUi = EventSystem.current != null &&
                              (Input.touchCount == 1 ? EventSystem.current.IsPointerOverGameObject(Input.GetTouch(0).fingerId) : EventSystem.current.IsPointerOverGameObject());
                 _dragging = !overUi;
+                _tapCandidate = !overUi;
+                _pressScreen = screen;
                 _lastDragWorld = cam.ScreenToWorldPoint(screen);
             }
             else if (pressed && _dragging)
@@ -137,6 +147,15 @@ namespace DiceTycoon.Client.Board
                     MarkManual();
                 }
                 _lastDragWorld = cam.ScreenToWorldPoint(screen);
+            }
+            if (pressed && _tapCandidate && (screen - _pressScreen).sqrMagnitude > tapSlop * tapSlop) _tapCandidate = false;
+            var released = Input.touchCount == 1 ? Input.GetTouch(0).phase == TouchPhase.Ended : Input.GetMouseButtonUp(0);
+            if (released && _tapCandidate)
+            {
+                _tapCandidate = false;
+                var world = cam.ScreenToWorldPoint(screen);
+                world.z = 0;
+                Tapped?.Invoke(world);
             }
             if (!pressed) _dragging = false;
 

@@ -350,7 +350,8 @@ namespace DiceTycoon.Client.Editor
                 foreach (var row in rows)
                 foreach (var f in row.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance)) // Luban 生成的是 readonly 字段
                 {
-                    if (f.FieldType != typeof(string) || !f.Name.EndsWith("Art", StringComparison.Ordinal)) continue;
+                    // xxxArt（地图、格子、卡牌、角色）和 Icon（技能、Buff）都是资源名
+                    if (f.FieldType != typeof(string) || !(f.Name.EndsWith("Art", StringComparison.Ordinal) || f.Name == "Icon")) continue;
                     var value = f.GetValue(row) as string;
                     if (string.IsNullOrEmpty(value)) continue;
                     var from = $"配表 {tableProp.Name}.{f.Name}";

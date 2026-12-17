@@ -20,6 +20,12 @@ namespace DiceTycoon.Client.UI
         public static readonly Color Highlight = new Color32(0xFF, 0xE0, 0x66, 0xFF);
         public static readonly Color AiBadge = new Color32(0x8E, 0x6C, 0xD9, 0xFF);
         public static readonly Color Mask = new Color32(0x00, 0x00, 0x00, 0xA0);
+        /// <summary>奶油色面板（正式图 ui_common_panel/dialog/playercard 都是浅色底）</summary>
+        public static readonly Color Paper = new Color32(0xF7, 0xEE, 0xDC, 0xFF);
+        /// <summary>浅色面板上的深棕色文字</summary>
+        public static readonly Color Ink = new Color32(0x4A, 0x34, 0x26, 0xFF);
+        public static readonly Color InkDim = new Color32(0x8A, 0x70, 0x5C, 0xFF);
+        public static readonly Color Good = new Color32(0x4C, 0xAF, 0x50, 0xFF);
 
         public const int FontSmall = 28;
         public const int FontNormal = 36;
@@ -131,7 +137,9 @@ namespace DiceTycoon.Client.UI
 
         public static InputField CreateInput(string name, Transform parent, string placeholder, int fontSize = UITheme.FontNormal)
         {
-            var bg = CreateImage(name, parent, "ui_common_input_01", new Color32(0xF0, 0xF0, 0xF0, 0xFF), raycast: true);
+            // 输入框底板复用通用面板图（奶油色，深色文字）
+            var bg = CreateImage(name, parent, ArtNames.Panel, new Color32(0xF0, 0xF0, 0xF0, 0xFF), raycast: true);
+            bg.pixelsPerUnitMultiplier = 3f;
             var input = bg.gameObject.AddComponent<InputField>();
             input.targetGraphic = bg;
 
@@ -147,6 +155,26 @@ namespace DiceTycoon.Client.UI
             input.placeholder = ph;
             input.lineType = InputField.LineType.SingleLine;
             return input;
+        }
+
+        /// <summary>填充型图片（倒计时圆环、进度条）</summary>
+        public static Image MakeFilled(Image image, Image.FillMethod method, int origin = 0, bool clockwise = false)
+        {
+            image.type = Image.Type.Filled;
+            image.fillMethod = method;
+            image.fillOrigin = origin;
+            image.fillClockwise = clockwise;
+            image.fillAmount = 1;
+            return image;
+        }
+
+        /// <summary>给文字加描边（在彩色按钮、棋盘上更清楚）</summary>
+        public static T Outlined<T>(T text, float alpha = 0.75f) where T : Text
+        {
+            var o = text.gameObject.AddComponent<Outline>();
+            o.effectColor = new Color(0, 0, 0, alpha);
+            o.effectDistance = new Vector2(2, -2);
+            return text;
         }
 
         public static HorizontalLayoutGroup AddHorizontal(GameObject go, float spacing, TextAnchor align = TextAnchor.MiddleCenter, RectOffset padding = null)

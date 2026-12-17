@@ -17,12 +17,21 @@ namespace DiceTycoon.Client.AssetLoading
         [SerializeField] private string artName;
         [Tooltip("找不到资源时的纯色")]
         [SerializeField] private Color placeholderColor = Color.gray;
+        [Tooltip("正式图也乘上颜色（例如倒计时圆环变红）")]
+        [SerializeField] private bool tintArt;
 
         private string _loadedName;
         private CancellationTokenSource _cts;
         private bool _started;
 
         public string ArtName => artName;
+
+        /// <summary>正式图是否也按颜色染色（倒计时圆环、选中光圈等）</summary>
+        public bool TintArt
+        {
+            get => tintArt;
+            set => tintArt = value;
+        }
 
         public void Setup(string name, Color placeholder)
         {
@@ -53,7 +62,8 @@ namespace DiceTycoon.Client.AssetLoading
             var image = GetComponent<Image>();
             // 没有 Sprite 的 Image 直接画纯色
             image.sprite = null;
-            image.type = Image.Type.Simple;
+            // 填充型（倒计时圆环/进度条）保持 Filled，其余用 Simple
+            if (image.type != Image.Type.Filled) image.type = Image.Type.Simple;
             image.color = placeholderColor;
             if (string.IsNullOrEmpty(artName) || !App.IsInitialized) return;
             _cts = new CancellationTokenSource();
@@ -80,8 +90,8 @@ namespace DiceTycoon.Client.AssetLoading
             _loadedName = name;
             var image = GetComponent<Image>();
             image.sprite = sprite;
-            image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
-            image.color = Color.white;
+            if (image.type != Image.Type.Filled) image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            image.color = tintArt ? placeholderColor : Color.white;
         }
 
         private void ReleaseLoaded()

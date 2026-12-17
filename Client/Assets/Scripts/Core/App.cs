@@ -34,6 +34,8 @@ namespace DiceTycoon.Client.Core
         public static GameSession Session { get; private set; }
         /// <summary>对局事件播放器（表现层）：跟随 GameSession，跨场景保留队列</summary>
         public static EventPlayer Player { get; private set; }
+        /// <summary>结算页点了“再来一局”：回到大厅后自动用这张地图开始匹配（0 = 不自动）</summary>
+        public static int RematchMapId { get; set; }
 
         public static void EnsureInitialized()
         {
@@ -91,6 +93,7 @@ namespace DiceTycoon.Client.Core
             Match = null;
             Session = null;
             Player = null;
+            RematchMapId = 0;
         }
     }
 }

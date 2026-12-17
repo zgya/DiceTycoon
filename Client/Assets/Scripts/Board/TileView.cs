@@ -8,15 +8,18 @@ using UnityEngine;
 namespace DiceTycoon.Client.Board
 {
     /// <summary>
-    /// 一个格子：底板（菱形）、色组条、地主标记、建筑（随等级长高）、名字。
+    /// 一个格子：底板（菱形）、色组条、地主旗（旗杆 + 按座位染色的旗面）、建筑（按等级换图）、Buff 标记、名字。
     /// 由 Tools/Build UI 生成 Prefab（Tile.prefab），BoardView 按配表实例化。
     /// </summary>
     public sealed class TileView : MonoBehaviour
     {
         public ArtSprite baseSprite;
         public ArtSprite groupBand;
+        /// <summary>旗面（按座位染色）</summary>
         public ArtSprite ownerMark;
+        public ArtSprite ownerPole;
         public ArtSprite building;
+        public ArtSprite buffMark;
         public SpriteRenderer highlight;
         public TextMesh label;
 
@@ -26,7 +29,10 @@ namespace DiceTycoon.Client.Board
 
         private int _level = -1;
         private int? _owner = -1;
+        private string _buffIcon = "-";
         private Color _groupColor;
+        private bool _selectable;
+        private Color _selectColor = Color.white;
 
         /// <summary>建筑每升一级增加的高度（世界单位）</summary>
         public const float LevelHeight = 0.22f;
@@ -52,7 +58,10 @@ namespace DiceTycoon.Client.Board
             groupBand.gameObject.SetActive(hasGroup);
             if (hasGroup) groupBand.Setup(null, PlaceholderShape.Diamond, groupColor, new Vector2(w * 0.38f, h * 0.38f));
 
-            ownerMark.Setup(null, PlaceholderShape.Circle, Color.gray, new Vector2(0.3f, 0.3f));
+            ownerPole.Setup(ArtNames.Flag, PlaceholderShape.Square, new Color32(0x6B, 0x4F, 0x3A, 0xFF), new Vector2(0.05f, 0.42f));
+            ownerMark.TintArt = true;
+            ownerMark.Setup(ArtNames.FlagCloth, PlaceholderShape.Square, Color.gray, new Vector2(0.26f, 0.18f));
+            buffMark.Setup(null, PlaceholderShape.Circle, Color.white, new Vector2(0.32f, 0.32f));
 
             highlight.sprite = Placeholder.Diamond;
             highlight.transform.localScale = new Vector3(layout.TileWidth * 1.04f, layout.TileHeight * 1.04f / 0.5f, 1);
@@ -65,14 +74,20 @@ namespace DiceTycoon.Client.Board
             highlight.sortingOrder = -20000 + order;
             baseSprite.Renderer.sortingOrder = -19999 + order;
             groupBand.Renderer.sortingOrder = -19998 + order;
-            ownerMark.Renderer.sortingOrder = -19997 + order;
             label.GetComponent<MeshRenderer>().sortingOrder = -19996 + order;
+            // 立起来的东西（建筑、旗子、Buff 标记）和棋子一样按地面位置排序
             building.Renderer.sortingOrder = order;
+            ownerPole.Renderer.sortingOrder = order + 1;
+            ownerMark.Renderer.sortingOrder = order + 2;
+            buffMark.Renderer.sortingOrder = order + 3;
 
             _level = -1;
             _owner = -1;
+            _buffIcon = "-";
             SetOwner(null);
             SetLevel(0);
+            SetBuffIcon(null);
+            SetSelectable(false);
         }
 
         private static string ShortName(TileDef def, PropertyDef property)
@@ -89,30 +104,65 @@ namespace DiceTycoon.Client.Board
             if (_owner == seat) return;
             _owner = seat;
             ownerMark.gameObject.SetActive(seat.HasValue);
+            ownerPole.gameObject.SetActive(seat.HasValue);
             if (seat.HasValue) ownerMark.SetColor(GameColors.Seat(seat.Value));
         }
+
+        public int Level => Mathf.Max(0, _level);
+        public int? Owner => _owner;
 
         public void SetLevel(int level)
         {
             if (_level == level) return;
             _level = level;
             building.gameObject.SetActive(level > 0);
+            // 正式图按宽度对齐占位尺寸：等级越高图越大
             if (level > 0)
-                building.Setup(null, PlaceholderShape.Square, Color.Lerp(_groupColor, Color.black, 0.25f), new Vector2(0.42f, LevelHeight * level));
+                building.Setup(ArtNames.Building(level), PlaceholderShape.Square, Color.Lerp(_groupColor, Color.black, 0.25f),
+                    new Vector2(0.5f + 0.06f * level, LevelHeight * level));
         }
 
+        /// <summary>格子上的 Buff 图标（多个时只显示最新的一个）；null 表示没有</summary>
+        public void SetBuffIcon(string icon)
+        {
+            if (_buffIcon == icon) return;
+            _buffIcon = icon;
+            buffMark.gameObject.SetActive(icon != null);
+            if (icon != null) buffMark.Setup(icon, PlaceholderShape.Circle, new Color32(0xB0, 0x7C, 0xE8, 0xFF), new Vector2(0.32f, 0.32f));
+        }
+
+        /// <summary>选择模式 / 可升级提示：持续呼吸的高亮</summary>
+        public void SetSelectable(bool selectable, Color? color = null)
+        {
+            _selectable = selectable;
+            if (color.HasValue) _selectColor = color.Value;
+            if (!selectable && highlight != null) highlight.gameObject.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (!_selectable || _flashing) return;
+            if (!highlight.gameObject.activeSelf) highlight.gameObject.SetActive(true);
+            var a = 0.35f + 0.35f * Mathf.Sin(Time.unscaledTime * 5f);
+            highlight.color = new Color(_selectColor.r, _selectColor.g, _selectColor.b, a);
+        }
+
+        private bool _flashing;
+
         /// <summary>落地高亮闪一下</summary>
-        public async UniTask FlashAsync(Color color, CancellationToken ct)
+        public async UniTask FlashAsync(Color color, CancellationToken ct, float duration = 0.45f)
         {
             highlight.color = color;
             highlight.gameObject.SetActive(true);
+            _flashing = true;
             try
             {
-                await Tween.Run(0.45f, p => { if (highlight != null) highlight.color = new Color(color.r, color.g, color.b, Mathf.Sin(p * Mathf.PI)); }, Ease.Linear, ct);
+                await Tween.Run(duration, p => { if (highlight != null) highlight.color = new Color(color.r, color.g, color.b, Mathf.Sin(p * Mathf.PI)); }, Ease.Linear, ct);
             }
             finally
             {
-                if (highlight != null) highlight.gameObject.SetActive(false);
+                _flashing = false;
+                if (highlight != null && !_selectable) highlight.gameObject.SetActive(false);
             }
         }
 

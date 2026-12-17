@@ -55,6 +55,13 @@ namespace DiceTycoon.Client.Editor
             }
         }
 
+        /// <summary>batchmode 入口：Unity -batchmode -quit -projectPath Client -executeMethod DiceTycoon.Client.Editor.UIBuilder.BuildAllBatch</summary>
+        public static void BuildAllBatch()
+        {
+            BuildAll();
+            AssetDatabase.SaveAssets();
+        }
+
         [MenuItem("Tools/Rebuild Config Bundle", priority = 1)]
         public static void BuildConfigBundle()
         {
@@ -172,16 +179,17 @@ namespace DiceTycoon.Client.Editor
             var item = F.CreateRect("MapItemTemplate", parent);
             item.sizeDelta = new Vector2(420, 340);
             var view = item.gameObject.AddComponent<MapItemView>();
-            var frame = F.CreateImage("SelectedFrame", item, "ui_lobby_mapselected_01", UITheme.Highlight);
+            var frame = F.CreateImage("SelectedFrame", item, null, UITheme.Highlight);
             Fill(frame, -8, -8, -8, -8);
             view.selectedFrame = frame.gameObject;
-            view.button = F.CreateButton("Card", item, "", "ui_lobby_mapcard_01", UITheme.Panel);
+            view.button = F.CreateButton("Card", item, "", ArtNames.Panel, UITheme.Paper);
             F.Stretch((RectTransform)view.button.transform);
             Object.DestroyImmediate(view.button.transform.Find("Label").gameObject);
             var card = view.button.transform;
-            view.thumb = At(F.CreateImage("Thumb", card, "map_default_thumb_01", UITheme.Disabled), F.Top, 0, -20, 380, 200).GetComponent<ArtImage>();
-            view.nameText = At(F.CreateText("Name", card, "地图", 40, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -228, 380, 50);
-            view.descText = At(F.CreateText("Desc", card, "", 24, UITheme.TextDim), F.Top, 0, -280, 380, 50);
+            // 缩略图按配表 thumbArt 运行时设置
+            view.thumb = At(F.CreateImage("Thumb", card, null, UITheme.Disabled), F.Top, 0, -20, 380, 200).gameObject.AddComponent<ArtImage>();
+            view.nameText = At(Ink("Name", card, "地图", 40, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -228, 380, 50);
+            view.descText = At(Ink("Desc", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -280, 380, 50);
             return view;
         }
 
@@ -251,17 +259,18 @@ namespace DiceTycoon.Client.Editor
         {
             var item = F.CreateRect("CharTemplate", parent);
             var view = item.gameObject.AddComponent<CharItemView>();
-            var frame = F.CreateImage("MineFrame", item, "ui_charselect_selected_01", UITheme.Highlight);
+            var frame = F.CreateImage("MineFrame", item, null, UITheme.Highlight);
             Fill(frame, -8, -8, -8, -8);
             frame.gameObject.SetActive(false);
             view.mineFrame = frame.gameObject;
-            view.button = F.CreateButton("Card", item, "", "ui_charselect_card_01", UITheme.Panel);
+            view.button = F.CreateButton("Card", item, "", ArtNames.Panel, UITheme.Paper);
             F.Stretch((RectTransform)view.button.transform);
             Object.DestroyImmediate(view.button.transform.Find("Label").gameObject);
             var card = view.button.transform;
-            view.portrait = At(F.CreateImage("Portrait", card, "char_default_portrait_01", UITheme.Disabled), F.Top, 0, -12, 296, 150).GetComponent<ArtImage>();
-            view.nameText = At(F.CreateText("Name", card, "角色", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -166, 296, 46);
-            view.titleText = At(F.CreateText("Title", card, "", 24, UITheme.TextDim), F.Top, 0, -210, 296, 36);
+            // 立绘按配表 portraitArt 运行时设置
+            view.portrait = At(F.CreateImage("Portrait", card, null, UITheme.Disabled), F.Top, 0, -12, 296, 150).gameObject.AddComponent<ArtImage>();
+            view.nameText = At(Ink("Name", card, "角色", UITheme.FontNormal, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -166, 296, 46);
+            view.titleText = At(Ink("Title", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -210, 296, 36);
             var mask = F.CreateImage("TakenMask", item, null, UITheme.Mask);
             Fill(mask);
             view.takenText = F.CreateText("TakenText", mask.transform, "已被选择", UITheme.FontNormal, UITheme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
@@ -276,16 +285,15 @@ namespace DiceTycoon.Client.Editor
             var slot = F.CreateRect("Player" + seat, parent);
             slot.sizeDelta = new Vector2(560, 180);
             var view = slot.gameObject.AddComponent<PlayerSlotView>();
-            var frame = F.CreateImage("MeFrame", slot, "ui_charselect_meframe_01", UITheme.Highlight);
+            var frame = F.CreateImage("MeFrame", slot, null, UITheme.Highlight);
             Fill(frame, -6, -6, -6, -6);
             frame.gameObject.SetActive(false);
             view.meFrame = frame.gameObject;
-            Fill(F.CreateImage("Background", slot, "ui_charselect_playerslot_01", UITheme.Panel));
+            Fill(Plate("Background", slot, ArtNames.Panel, UITheme.Paper, 1.5f));
             view.avatar = At(F.CreateImage("Avatar", slot, null, UITheme.Disabled), F.Left, 20, 0, 140, 140).gameObject.AddComponent<ArtImage>();
-            view.nameText = At(F.CreateText("Name", slot, "玩家", UITheme.FontNormal, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 180, 32, 360, 56);
-            view.charText = At(F.CreateText("Character", slot, "选择中…", 30, UITheme.TextDim, TextAnchor.MiddleLeft), F.Left, 180, -34, 360, 50);
-            var badge = At(F.CreateImage("AiBadge", slot, "ui_common_aibadge_01", UITheme.AiBadge), F.TopRight, -12, -12, 90, 50);
-            Fill(F.CreateText("Label", badge.transform, "AI", 30, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold));
+            view.nameText = At(Ink("Name", slot, "玩家", UITheme.FontNormal, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 180, 32, 360, 56);
+            view.charText = At(Ink("Character", slot, "选择中…", 30, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.Left, 180, -34, 360, 50);
+            var badge = At(F.CreateImage("AiBadge", slot, ArtNames.Ai, UITheme.AiBadge), F.TopRight, -16, -16, 56, 56);
             badge.gameObject.SetActive(false);
             view.aiBadge = badge.gameObject;
             return view;
@@ -324,92 +332,549 @@ namespace DiceTycoon.Client.Editor
             return root.gameObject;
         }
 
+        // ================= 对局 HUD（提示词⑩） =================
+
+        private static readonly Color Copper = new Color32(0xB5, 0x65, 0x1D, 0xFF);
+        private static readonly Color PaperDark = new Color32(0xEA, 0xDF, 0xC8, 0xFF);
+
+        /// <summary>按比例放置：在父节点里占 (minX,minY)–(maxX,maxY) 的区域</summary>
+        private static T Box<T>(T c, float minX, float minY, float maxX, float maxY) where T : Component
+        {
+            var rt = (RectTransform)c.transform;
+            rt.anchorMin = new Vector2(minX, minY);
+            rt.anchorMax = new Vector2(maxX, maxY);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            return c;
+        }
+
+        /// <summary>浅色面板上的文字</summary>
+        private static Text Ink(string name, Transform parent, string text, int size, TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Normal, Color? color = null)
+            => F.CreateText(name, parent, text, size, color ?? UITheme.Ink, align, style);
+
+        /// <summary>棋盘上（无底板）的白字，带描边</summary>
+        private static Text Light(string name, Transform parent, string text, int size, TextAnchor align = TextAnchor.MiddleCenter, FontStyle style = FontStyle.Bold)
+            => F.Outlined(F.CreateText(name, parent, text, size, UITheme.Text, align, style));
+
+        private static Button Btn(string name, Transform parent, string label, string art, Color color, int fontSize = UITheme.FontNormal)
+        {
+            var b = F.CreateButton(name, parent, label, art, color, fontSize);
+            F.Outlined(b.transform.Find("Label").GetComponent<Text>(), 0.55f);
+            return b;
+        }
+
+        /// <summary>九宫格底板：multiplier 越大边框越细（正式图的边框按 1920 宽的界面算偏粗）</summary>
+        private static Image Plate(string name, Transform parent, string art, Color color, float multiplier = 1f, bool raycast = false)
+        {
+            var image = F.CreateImage(name, parent, art, color, raycast);
+            image.pixelsPerUnitMultiplier = multiplier;
+            return image;
+        }
+
+        /// <summary>倒计时条：底 + 填充（Filled 横向）</summary>
+        private static Image ProgressBar(string name, Transform parent, Vector2 anchor, float x, float y, float w, float h)
+        {
+            var bg = At(F.CreateImage(name, parent, ArtNames.ProgressBg, new Color32(0xC8, 0xC8, 0xD0, 0xFF)), anchor, x, y, w, h);
+            var fill = F.CreateImage("Fill", bg.transform, ArtNames.Progress, UITheme.Good);
+            Fill(fill);
+            return F.MakeFilled(fill, Image.FillMethod.Horizontal);
+        }
+
+        /// <summary>全屏半透明遮罩，点击触发按钮（关闭弹窗）</summary>
+        private static Button MaskButton(Transform parent)
+        {
+            var mask = F.CreateImage("Mask", parent, null, UITheme.Mask, raycast: true);
+            Fill(mask);
+            var b = mask.gameObject.AddComponent<Button>();
+            b.transition = Selectable.Transition.None;
+            return b;
+        }
+
+        private static Button CloseButton(Transform parent)
+        {
+            var b = At(Btn("CloseButton", parent, "", ArtNames.Close, UITheme.Danger), F.TopRight, -24, -24, 72, 72);
+            b.transform.Find("Label").GetComponent<Text>().text = ""; // 关闭图标本身就是 ×
+            return b;
+        }
+
         private static GameObject BuildGameHud()
         {
             var root = Root("GameHud");
             var hud = root.gameObject.AddComponent<GameHud>();
 
-            // 顶部：玩家卡
+            // ---------- 顶部：玩家栏、轮数、牌堆 ----------
             var cards = F.CreateRect("PlayerCards", root);
-            F.Place(cards, F.Top, new Vector2(0, -14), new Vector2(1400, 130));
-            F.AddHorizontal(cards.gameObject, 30);
+            F.Place(cards, F.Top, new Vector2(0, -10), new Vector2(1428, 165));
+            F.AddHorizontal(cards.gameObject, 24);
             hud.playerCards = new PlayerCardView[3];
             for (var i = 0; i < 3; i++) hud.playerCards[i] = BuildPlayerCard(cards, i);
 
-            hud.roundText = At(F.CreateText("Round", root, "", 30, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 24, -158, 600, 48);
-            hud.roundText.gameObject.AddComponent<Outline>().effectColor = new Color(0, 0, 0, 0.7f);
-            hud.overviewButton = At(F.CreateButton("OverviewButton", root, "全图", "ui_common_button_02", UITheme.Secondary, 32), F.TopRight, -24, -24, 200, 84);
-            hud.speedText = At(F.CreateText("Speed", root, "", 24, UITheme.Highlight, TextAnchor.MiddleRight), F.TopRight, -24, -116, 360, 40);
+            hud.roundText = At(Light("Round", root, "", 26, TextAnchor.UpperLeft), F.TopLeft, 20, -16, 224, 70);
+            hud.deckText = At(Light("Deck", root, "", 22, TextAnchor.UpperLeft, FontStyle.Normal), F.TopLeft, 20, -92, 224, 34);
+            hud.overviewButton = At(Btn("OverviewButton", root, "全图", "ui_common_button_02", UITheme.Secondary, 30), F.TopRight, -20, -16, 150, 72);
+            hud.speedText = At(Light("Speed", root, "", 22, TextAnchor.MiddleRight, FontStyle.Normal), F.TopRight, -20, -96, 220, 34);
 
-            // 底部状态行
-            var infoBar = At(F.CreateImage("InfoBar", root, "ui_game_infobar_01", UITheme.PanelDark), F.Bottom, 0, 20, 1500, 70);
-            hud.infoText = F.CreateText("Info", infoBar.transform, "", 30, UITheme.Text);
-            Fill(hud.infoText, 20, 4, 20, 4);
-
-            // 骰子
+            // ---------- 底部：状态行、骰子、手牌、操作 ----------
+            var infoBar = At(Plate("InfoBar", root, "ui_common_toast_01", UITheme.PanelDark, 2f), F.Bottom, 86, 12, 820, 58);
+            hud.infoText = F.CreateText("Info", infoBar.transform, "", 28, UITheme.Text);
+            Fill(hud.infoText, 24, 4, 24, 4);
             hud.dice = BuildDice(root);
+            hud.hand = BuildHandBar(root);
+            hud.actions = BuildActionPanel(root);
 
-            // 横幅
-            var banner = At(F.CreateImage("Banner", root, "ui_game_banner_01", UITheme.PanelDark), F.Center, 0, 140, 900, 140);
+            // ---------- 操作面板 ----------
+            hud.buyPanel = BuildBuyPanel(root);
+            hud.upgradePanel = BuildUpgradePanel(root);
+            hud.targetBar = BuildTargetBar(root);
+            hud.hostingBar = BuildHostingBar(root);
+
+            // ---------- 表现层 ----------
+            var banner = At(Plate("Banner", root, "ui_common_banner_01", UITheme.Paper), F.Center, 0, 170, 1000, 220);
             hud.banner = banner.gameObject.AddComponent<CanvasGroup>();
             hud.banner.blocksRaycasts = false;
-            hud.bannerText = F.CreateText("Text", banner.transform, "", 64, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Fill(hud.bannerText);
+            hud.bannerText = Ink("Text", banner.transform, "", 50, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(hud.bannerText, 150, 40, 150, 60);
 
-            // 飘字层
-            var floatRoot = F.CreateRect("FloatText", root);
-            F.Stretch(floatRoot);
-            var layer = floatRoot.gameObject.AddComponent<FloatTextLayer>();
-            var tpl = F.CreateText("Template", floatRoot, "+1000", 40, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold);
-            F.Place(tpl.rectTransform, F.Center, Vector2.zero, new Vector2(600, 60));
-            var outline = tpl.gameObject.AddComponent<Outline>();
-            outline.effectColor = new Color(0, 0, 0, 0.8f);
-            outline.effectDistance = new Vector2(2, -2);
-            layer.template = tpl;
-            hud.floatText = layer;
+            hud.floatText = BuildFloatText(root);
+            hud.coins = BuildCoinLayer(root);
+            hud.cardReveal = BuildCardReveal(root);
 
-            hud.backButton = At(F.CreateButton("BackButton", root, "返回大厅", "ui_common_button_01", UITheme.Primary, UITheme.FontNormal), F.BottomRight, -30, 110, 320, 100);
+            hud.backButton = At(Btn("BackButton", root, "返回大厅", "ui_common_button_01", UITheme.Primary, UITheme.FontNormal), F.BottomRight, -24, 350, 300, 96);
             hud.backButton.gameObject.SetActive(false);
+
+            // ---------- 弹窗（越靠后越在上层） ----------
+            hud.tileInfo = BuildTileInfo(root);
+            hud.playerInfo = BuildPlayerInfo(root);
+            hud.result = BuildResult(root);
+            hud.dialog = BuildDialog(root);
+            hud.reconnect = BuildReconnect(root);
             return root.gameObject;
         }
 
         private static PlayerCardView BuildPlayerCard(Transform parent, int seat)
         {
+            // 底图 ui_game_playercard_01：左边有一个放头像的圆，九宫格 ×3 后高度 165 时圆不变形
             var card = F.CreateRect("Player" + seat, parent);
-            card.sizeDelta = new Vector2(440, 130);
+            card.sizeDelta = new Vector2(460, 165);
             var view = card.gameObject.AddComponent<PlayerCardView>();
-            var frame = F.CreateImage("TurnFrame", card, "ui_game_turnframe_01", UITheme.Highlight);
-            Fill(frame, -6, -6, -6, -6);
+
+            var select = F.CreateImage("SelectGlow", card, null, new Color32(0x7C, 0xF0, 0x9A, 0xC0));
+            Fill(select, -12, -12, -12, -12);
+            select.gameObject.SetActive(false);
+            view.selectGlow = select.gameObject;
+            var frame = F.CreateImage("TurnFrame", card, null, new Color32(0xFF, 0xE0, 0x66, 0xD0));
+            Fill(frame, -7, -7, -7, -7);
             frame.gameObject.SetActive(false);
             view.turnFrame = frame.gameObject;
-            Fill(F.CreateImage("Background", card, "ui_game_playercard_01", UITheme.PanelDark));
-            view.colorBar = F.CreateImage("ColorBar", card, null, UITheme.Primary);
-            var bar = view.colorBar.rectTransform;
-            bar.anchorMin = new Vector2(0, 0);
-            bar.anchorMax = new Vector2(0, 1);
-            bar.pivot = new Vector2(0, 0.5f);
-            bar.anchoredPosition = Vector2.zero;
-            bar.sizeDelta = new Vector2(12, 0);
-            view.avatar = At(F.CreateImage("Avatar", card, null, UITheme.Disabled), F.Left, 24, 0, 96, 96).gameObject.AddComponent<ArtImage>();
-            view.nameText = At(F.CreateText("Name", card, "玩家", 28, UITheme.Text, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 134, 38, 290, 40);
-            view.cashText = At(F.CreateText("Cash", card, "¥ 0", 36, UITheme.Highlight, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 134, 0, 290, 44);
-            view.statusText = At(F.CreateText("Status", card, "", 22, UITheme.TextDim, TextAnchor.MiddleLeft), F.Left, 134, -38, 290, 34);
-            var badge = At(F.CreateImage("AiBadge", card, "ui_common_aibadge_01", UITheme.AiBadge), F.TopRight, -10, -10, 70, 40);
-            Fill(F.CreateText("Label", badge.transform, "AI", 24, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold));
-            badge.gameObject.SetActive(false);
-            view.aiBadge = badge.gameObject;
-            var mask = F.CreateImage("BankruptMask", card, null, UITheme.Mask);
+
+            var bg = Plate("Background", card, "ui_game_playercard_01", UITheme.Paper, 3f, raycast: true);
+            Fill(bg);
+            view.button = bg.gameObject.AddComponent<Button>();
+            view.button.targetGraphic = bg;
+
+            view.ring = F.MakeFilled(At(F.CreateImage("Ring", card, ArtNames.Ring, UITheme.Highlight), F.Left, -9, 0, 100, 100), Image.FillMethod.Radial360, 2, clockwise: false);
+            view.ring.GetComponent<ArtImage>().TintArt = true;
+            view.ring.gameObject.SetActive(false);
+            view.avatar = At(F.CreateImage("Avatar", card, null, UITheme.Disabled), F.Left, 2, 0, 78, 78).gameObject.AddComponent<ArtImage>();
+            view.colorBar = At(F.CreateImage("ColorBar", card, null, UITheme.Primary), F.Left, 92, 0, 7, 100);
+
+            view.nameText = At(Ink("Name", card, "玩家", 25, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 108, 38, 220, 34);
+            view.cashText = At(Ink("Cash", card, "¥ 0", 31, TextAnchor.MiddleLeft, FontStyle.Bold, Copper), F.Left, 108, 4, 240, 38);
+            view.assetsText = At(Ink("Assets", card, "", 20, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.Left, 108, -28, 210, 28);
+            view.handText = At(Ink("Hand", card, "", 20, TextAnchor.MiddleRight, FontStyle.Normal, UITheme.InkDim), F.Right, -22, -28, 110, 28);
+            view.statusText = At(Ink("Status", card, "", 19, TextAnchor.MiddleRight, FontStyle.Normal, UITheme.InkDim), F.Right, -22, 4, 130, 30);
+
+            view.aiBadge = At(F.CreateImage("AiBadge", card, ArtNames.Ai, UITheme.AiBadge), F.TopRight, -16, -16, 46, 46).gameObject;
+            view.aiBadge.SetActive(false);
+            view.hostedIcon = At(F.CreateImage("HostedIcon", card, ArtNames.Trustee, UITheme.Secondary), F.TopRight, -66, -16, 40, 40).gameObject;
+            view.hostedIcon.SetActive(false);
+            view.offlineIcon = At(F.CreateImage("OfflineIcon", card, ArtNames.Offline, UITheme.Danger), F.TopRight, -110, -16, 40, 40).gameObject;
+            view.offlineIcon.SetActive(false);
+
+            // Buff 图标挂在栏下方
+            var buffs = F.CreateRect("Buffs", card);
+            F.Place(buffs, F.BottomLeft, new Vector2(108, -40), new Vector2(200, 36));
+            F.AddHorizontal(buffs.gameObject, 6, TextAnchor.MiddleLeft);
+            view.buffIcons = new ArtImage[4];
+            for (var i = 0; i < 4; i++)
+            {
+                var icon = F.CreateImage("Buff" + i, buffs, null, new Color32(0xB0, 0x7C, 0xE8, 0xFF));
+                icon.rectTransform.sizeDelta = new Vector2(36, 36);
+                view.buffIcons[i] = icon.gameObject.AddComponent<ArtImage>();
+                icon.gameObject.SetActive(false);
+            }
+
+            var mask = F.CreateImage("BankruptMask", card, null, new Color32(0x30, 0x30, 0x30, 0xB0));
             Fill(mask);
-            Fill(F.CreateText("Label", mask.transform, "破产", 40, UITheme.Danger, TextAnchor.MiddleCenter, FontStyle.Bold));
+            Fill(F.Outlined(F.CreateText("Label", mask.transform, "破产", 44, UITheme.Danger, TextAnchor.MiddleCenter, FontStyle.Bold)), 0, 0, 0, 40);
+            view.rankText = F.Outlined(F.CreateText("Rank", mask.transform, "", 26, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold));
+            Fill(view.rankText, 0, 90, 0, 6);
             mask.gameObject.SetActive(false);
             view.bankruptMask = mask.gameObject;
+            return view;
+        }
+
+        private static HandBar BuildHandBar(Transform parent)
+        {
+            var root = F.CreateRect("Hand", parent);
+            F.Place(root, F.BottomLeft, new Vector2(16, 12), new Vector2(600, 310));
+            var bar = root.gameObject.AddComponent<HandBar>();
+            bar.titleText = At(Light("Title", root, "手牌 0/3", 24, TextAnchor.MiddleLeft), F.TopLeft, 4, 0, 300, 34);
+            bar.emptyText = At(Light("Empty", root, "暂无手牌", 24, TextAnchor.MiddleLeft, FontStyle.Normal), F.BottomLeft, 4, 110, 400, 40);
+            var row = F.CreateRect("Slots", root);
+            F.Place(row, F.BottomLeft, Vector2.zero, new Vector2(600, 258));
+            F.AddHorizontal(row.gameObject, 12, TextAnchor.LowerLeft);
+            bar.slots = new CardSlotView[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var slotRt = F.CreateRect("Slot" + i, row);
+                slotRt.sizeDelta = new Vector2(184, 258);
+                var slot = slotRt.gameObject.AddComponent<CardSlotView>();
+                var glow = F.CreateImage("UsableGlow", slotRt, null, new Color32(0x7C, 0xF0, 0x9A, 0xE0));
+                Fill(glow, -6, -22, -6, 10);
+                slot.usableGlow = glow.gameObject;
+                var hit = F.CreateImage("Hit", slotRt, null, new Color(1, 1, 1, 0), raycast: true);
+                Fill(hit);
+                slot.button = hit.gameObject.AddComponent<Button>();
+                slot.button.targetGraphic = hit;
+                slot.face = BuildCardFace(slotRt, small: true);
+                slot.tagText = At(Light("Tag", slotRt, "", 20, TextAnchor.MiddleCenter), F.Top, 0, 30, 184, 28);
+                slotRt.gameObject.SetActive(false);
+                bar.slots[i] = slot;
+            }
+            return bar;
+        }
+
+        /// <summary>卡面：铺满父节点，按卡框比例摆放插图、名字、效果（卡框 ~2:3）</summary>
+        private static CardFaceView BuildCardFace(Transform parent, bool small)
+        {
+            var root = F.CreateRect("Face", parent);
+            F.Stretch(root);
+            var view = root.gameObject.AddComponent<CardFaceView>();
+            var front = F.CreateRect("Front", root);
+            F.Stretch(front);
+            view.front = front.gameObject;
+            view.frame = Fill(F.CreateImage("Frame", front, "card_chance_frame_01", new Color32(0xF5, 0xC3, 0x42, 0xFF))).GetComponent<ArtImage>();
+            view.art = Box(F.CreateImage("Art", front, null, PaperDark), 0.11f, 0.41f, 0.89f, 0.9f).gameObject.AddComponent<ArtImage>();
+            view.nameText = Box(Ink("Name", front, "卡牌", small ? 20 : 34, TextAnchor.MiddleCenter, FontStyle.Bold), 0.08f, 0.29f, 0.92f, 0.39f);
+            if (small)
+            {
+                view.effectText = Box(Ink("Effect", front, "", 15), 0.1f, 0.04f, 0.9f, 0.26f);
+            }
+            else
+            {
+                view.effectText = Box(Ink("Effect", front, "", 26, TextAnchor.MiddleCenter, FontStyle.Bold, Copper), 0.1f, 0.13f, 0.9f, 0.27f);
+                view.flavorText = Box(Ink("Flavor", front, "", 19, TextAnchor.MiddleCenter, FontStyle.Italic, UITheme.InkDim), 0.1f, 0.035f, 0.9f, 0.13f);
+            }
+            // CreateImage 有资源名时已经挂了 ArtImage
+            view.back = Fill(F.CreateImage("Back", root, "card_chance_back_01", new Color32(0x8E, 0x6C, 0xD9, 0xFF))).GetComponent<ArtImage>();
+            view.backText = Light("BackText", view.back.transform, "机会", small ? 26 : 48);
+            Fill(view.backText);
+            view.back.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static ActionPanel BuildActionPanel(Transform parent)
+        {
+            var root = F.CreateRect("Actions", parent);
+            F.Place(root, F.BottomRight, new Vector2(-20, 14), new Vector2(440, 320));
+            var panel = root.gameObject.AddComponent<ActionPanel>();
+
+            // 掷骰：骰子图做按钮，外圈是倒计时
+            panel.rollRing = F.MakeFilled(At(F.CreateImage("RollRing", root, ArtNames.Ring, UITheme.Highlight), F.BottomRight, -8, 8, 250, 250), Image.FillMethod.Radial360, 2);
+            panel.rollRing.GetComponent<ArtImage>().TintArt = true;
+            panel.rollButton = At(Btn("RollButton", root, "掷骰", "ui_game_dice_01", new Color32(0xFF, 0xFC, 0xF5, 0xFF), 46), F.BottomRight, -48, 48, 170, 170);
+            var rollLabel = panel.rollButton.transform.Find("Label").GetComponent<Text>();
+            rollLabel.color = UITheme.Ink;
+            Object.DestroyImmediate(rollLabel.GetComponent<Outline>());
+            panel.rollCountdown = At(Light("Countdown", root, "", 30), F.BottomRight, -8, 262, 250, 40);
+
+            // 技能
+            var skillRoot = F.CreateRect("Skill", root);
+            F.Place(skillRoot, F.BottomRight, new Vector2(-280, 40), new Vector2(150, 190));
+            var icon = At(F.CreateImage("Icon", skillRoot, null, UITheme.AiBadge, raycast: true), F.Top, 0, 0, 150, 150);
+            panel.skillIcon = icon.gameObject.AddComponent<ArtImage>();
+            panel.skillButton = icon.gameObject.AddComponent<Button>();
+            panel.skillButton.targetGraphic = icon;
+            panel.skillName = At(Light("Name", skillRoot, "技能", 24), F.Bottom, 0, 0, 200, 34);
+            var used = F.CreateImage("UsedMask", icon.transform, null, new Color32(0x20, 0x20, 0x20, 0xB0));
+            Fill(used);
+            Fill(Light("Label", used.transform, "已使用", 30));
+            used.gameObject.SetActive(false);
+            panel.skillUsedMask = used.gameObject;
+            return panel;
+        }
+
+        private static BuyPanel BuildBuyPanel(Transform parent)
+        {
+            var root = At(Plate("BuyPanel", parent, ArtNames.Panel, UITheme.Paper, 1.5f, raycast: true), F.Right, -24, 90, 560, 600).transform;
+            var panel = root.gameObject.AddComponent<BuyPanel>();
+            panel.tileArt = At(F.CreateImage("TileArt", root, null, PaperDark), F.TopLeft, 34, -30, 112, 82).gameObject.AddComponent<ArtImage>();
+            panel.titleText = At(Ink("Title", root, "地产", 38, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 160, -28, 360, 48);
+            panel.groupChip = At(F.CreateImage("GroupChip", root, null, UITheme.Disabled), F.TopLeft, 162, -84, 24, 24);
+            panel.groupText = At(Ink("Group", root, "", 24, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.TopLeft, 194, -80, 320, 32);
+            panel.priceText = At(Ink("Price", root, "¥ 0", 46, TextAnchor.MiddleCenter, FontStyle.Bold, Copper), F.Top, 0, -124, 480, 54);
+            panel.priceNoteText = At(Ink("PriceNote", root, "", 22, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.Good), F.Top, 0, -176, 480, 28);
+            At(Ink("RentTitle", root, "租金表", 22, TextAnchor.MiddleLeft, FontStyle.Bold, UITheme.InkDim), F.TopLeft, 70, -208, 200, 28);
+            panel.rentLabels = new Text[5];
+            panel.rentValues = new Text[5];
+            for (var i = 0; i < 5; i++)
+            {
+                var y = -240 - i * 30;
+                panel.rentLabels[i] = At(Ink("RentLabel" + i, root, "", 24, TextAnchor.MiddleLeft), F.TopLeft, 70, y, 240, 30);
+                panel.rentValues[i] = At(Ink("RentValue" + i, root, "", 24, TextAnchor.MiddleRight, FontStyle.Bold), F.TopRight, -70, y, 200, 30);
+            }
+            panel.cashHintText = At(Ink("CashHint", root, "", 22, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Bottom, 0, 172, 480, 30);
+            panel.countdownFill = ProgressBar("Countdown", root, F.Bottom, 0, 136, 480, 26);
+            panel.countdownText = At(Ink("CountdownText", panel.countdownFill.transform.parent, "", 20, TextAnchor.MiddleCenter, FontStyle.Bold), F.Center, 0, 0, 200, 26);
+            panel.skipButton = At(Btn("SkipButton", root, "放弃", "ui_common_button_03", UITheme.Danger), F.Bottom, -120, 34, 210, 88);
+            panel.buyButton = At(Btn("BuyButton", root, "购买", "ui_common_button_01", UITheme.Good, UITheme.FontLarge), F.Bottom, 120, 34, 230, 88);
+            root.gameObject.SetActive(false);
+            return panel;
+        }
+
+        private static UpgradePanel BuildUpgradePanel(Transform parent)
+        {
+            var root = At(Plate("UpgradePanel", parent, ArtNames.Panel, UITheme.Paper, 1.5f, raycast: true), F.Right, -24, 90, 560, 600).transform;
+            var panel = root.gameObject.AddComponent<UpgradePanel>();
+            panel.titleText = At(Ink("Title", root, "升级地产", 32, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -30, 480, 44);
+            var list = F.CreateRect("List", root);
+            F.Place(list, F.Top, new Vector2(0, -84), new Vector2(500, 330));
+            F.AddVertical(list.gameObject, 8);
+            panel.listRoot = list;
+            panel.emptyText = At(Ink("Empty", root, "没有可以升级的地产", 26, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Center, 0, 60, 460, 40);
+
+            var item = F.CreateRect("ItemTemplate", list);
+            item.sizeDelta = new Vector2(500, 76);
+            var view = item.gameObject.AddComponent<UpgradeItemView>();
+            Fill(F.CreateImage("Background", item, null, PaperDark));
+            view.groupChip = At(F.CreateImage("GroupChip", item, null, UITheme.Disabled), F.Left, 10, 0, 12, 56);
+            view.nameText = At(Ink("Name", item, "地产", 25, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 32, 15, 200, 32);
+            view.levelText = At(Ink("Level", item, "", 20, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.Left, 32, -18, 200, 26);
+            view.costText = At(Ink("Cost", item, "", 24, TextAnchor.MiddleRight, FontStyle.Bold, Copper), F.Right, -146, 15, 130, 32);
+            view.rentText = At(Ink("Rent", item, "", 18, TextAnchor.MiddleRight, FontStyle.Normal, UITheme.InkDim), F.Right, -146, -18, 190, 26);
+            view.button = At(Btn("UpgradeButton", item, "升级", "ui_common_button_01", UITheme.Good, 28), F.Right, -8, 0, 126, 62);
+            panel.itemTemplate = view;
+
+            panel.countdownFill = ProgressBar("Countdown", root, F.Bottom, 0, 136, 480, 26);
+            panel.countdownText = At(Ink("CountdownText", panel.countdownFill.transform.parent, "", 20, TextAnchor.MiddleCenter, FontStyle.Bold), F.Center, 0, 0, 200, 26);
+            panel.endTurnButton = At(Btn("EndTurnButton", root, "结束回合", "ui_common_button_02", UITheme.Secondary, UITheme.FontLarge), F.Bottom, 0, 34, 300, 88);
+            root.gameObject.SetActive(false);
+            return panel;
+        }
+
+        private static TargetSelectBar BuildTargetBar(Transform parent)
+        {
+            var root = At(Plate("TargetBar", parent, ArtNames.Panel, UITheme.Paper, 2f, raycast: true), F.Top, 0, -190, 1300, 250).transform;
+            var bar = root.gameObject.AddComponent<TargetSelectBar>();
+            bar.titleText = At(Ink("Title", root, "选择目标", 30, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -22, 1000, 40);
+            bar.hintText = At(Ink("Hint", root, "", 22, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -62, 1000, 30);
+            var options = F.CreateRect("Options", root);
+            F.Place(options, F.Top, new Vector2(0, -100), new Vector2(1240, 130));
+            var grid = F.AddGrid(options.gameObject, new Vector2(196, 58), new Vector2(10, 10), 6);
+            grid.childAlignment = TextAnchor.UpperCenter;
+            bar.optionsRoot = options;
+            bar.optionTemplate = Btn("OptionTemplate", options, "目标", "ui_common_button_02", UITheme.Secondary, 24);
+            bar.cancelButton = At(Btn("CancelButton", root, "取消", "ui_common_button_03", UITheme.Danger, 28), F.TopRight, -24, -20, 140, 64);
+            root.gameObject.SetActive(false);
+            return bar;
+        }
+
+        private static HostingBar BuildHostingBar(Transform parent)
+        {
+            var holder = F.CreateRect("HostingBar", parent);
+            F.Stretch(holder);
+            var bar = holder.gameObject.AddComponent<HostingBar>();
+            bar.button = At(Btn("Button", holder, "", "ui_common_button_02", UITheme.Secondary, 28), F.Top, 0, -190, 900, 70);
+            bar.text = bar.button.transform.Find("Label").GetComponent<Text>();
+            bar.root = bar.button.gameObject;
+            bar.root.SetActive(false);
+            return bar;
+        }
+
+        private static FloatTextLayer BuildFloatText(Transform parent)
+        {
+            var floatRoot = F.CreateRect("FloatText", parent);
+            F.Stretch(floatRoot);
+            var layer = floatRoot.gameObject.AddComponent<FloatTextLayer>();
+            var tpl = F.CreateText("Template", floatRoot, "+1000", 38, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold);
+            F.Place(tpl.rectTransform, F.Center, Vector2.zero, new Vector2(700, 56));
+            var outline = tpl.gameObject.AddComponent<Outline>();
+            outline.effectColor = new Color(0, 0, 0, 0.85f);
+            outline.effectDistance = new Vector2(2, -2);
+            var icon = At(F.CreateImage("Icon", tpl.transform, null, new Color(1, 1, 1, 0)), F.Top, 0, 58, 60, 60);
+            layer.templateIcon = icon.gameObject.AddComponent<ArtImage>();
+            icon.gameObject.SetActive(false);
+            layer.template = tpl;
+            return layer;
+        }
+
+        private static CoinFlyLayer BuildCoinLayer(Transform parent)
+        {
+            var rt = F.CreateRect("Coins", parent);
+            F.Stretch(rt);
+            var layer = rt.gameObject.AddComponent<CoinFlyLayer>();
+            layer.coinTemplate = At(F.CreateImage("Coin", rt, ArtNames.Coin, UITheme.Highlight), F.Center, 0, 0, 56, 56);
+            return layer;
+        }
+
+        private static CardRevealView BuildCardReveal(Transform parent)
+        {
+            var root = F.CreateRect("CardReveal", parent);
+            F.Stretch(root);
+            var view = root.gameObject.AddComponent<CardRevealView>();
+            view.group = root.gameObject.AddComponent<CanvasGroup>();
+            view.group.alpha = 0;
+            view.group.blocksRaycasts = false;
+            Fill(F.CreateImage("Dim", root, null, new Color(0, 0, 0, 0.45f), raycast: true));
+            view.cardRoot = F.CreateRect("Card", root);
+            F.Place(view.cardRoot, F.Center, new Vector2(0, 30), new Vector2(380, 570));
+            view.cardRoot.pivot = new Vector2(0.5f, 0.5f);
+            view.face = BuildCardFace(view.cardRoot, small: false);
+            view.captionText = At(Light("Caption", root, "", 38), F.Center, 0, 356, 1400, 56);
+            view.hintText = At(Light("Hint", root, "", 26, TextAnchor.MiddleCenter, FontStyle.Normal), F.Center, 0, -280, 1000, 36);
+            var buttons = F.CreateRect("Buttons", root);
+            F.Place(buttons, F.Center, new Vector2(0, -352), new Vector2(600, 96));
+            view.buttons = buttons.gameObject;
+            view.useButton = At(Btn("UseButton", buttons, "使用", "ui_common_button_01", UITheme.Good, UITheme.FontLarge), F.Center, -150, 0, 250, 90);
+            view.useLabel = view.useButton.transform.Find("Label").GetComponent<Text>();
+            view.closeButton = At(Btn("CloseButton", buttons, "关闭", "ui_common_button_02", UITheme.Secondary, UITheme.FontLarge), F.Center, 150, 0, 250, 90);
+            buttons.gameObject.SetActive(false);
+            return view;
+        }
+
+        private static TileInfoPopup BuildTileInfo(Transform parent)
+        {
+            var root = F.CreateRect("TileInfo", parent);
+            F.Stretch(root);
+            var popup = root.gameObject.AddComponent<TileInfoPopup>();
+            popup.maskButton = MaskButton(root);
+            var d = At(Plate("Dialog", root, ArtNames.Dialog, UITheme.Paper, 2f, raycast: true), F.Center, 0, 0, 1000, 760).transform;
+            popup.closeButton = CloseButton(d);
+            popup.tileArt = At(F.CreateImage("TileArt", d, null, PaperDark), F.TopLeft, 60, -70, 200, 147).gameObject.AddComponent<ArtImage>();
+            popup.titleText = At(Ink("Title", d, "", 42, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 290, -76, 600, 56);
+            popup.groupChip = At(F.CreateImage("GroupChip", d, null, UITheme.Disabled), F.TopLeft, 292, -146, 26, 26);
+            popup.typeText = At(Ink("Type", d, "", 26, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.TopLeft, 330, -140, 560, 38);
+            popup.ownerText = At(Ink("Owner", d, "", 26, TextAnchor.MiddleLeft), F.TopLeft, 290, -184, 640, 38);
+            popup.priceText = At(Ink("Price", d, "", 26, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 60, -244, 880, 38);
+            popup.rentLabels = new Text[5];
+            popup.rentValues = new Text[5];
+            for (var i = 0; i < 5; i++)
+            {
+                var y = -292 - i * 38;
+                popup.rentLabels[i] = At(Ink("RentLabel" + i, d, "", 26, TextAnchor.MiddleLeft), F.TopLeft, 100, y, 300, 36);
+                popup.rentValues[i] = At(Ink("RentValue" + i, d, "", 26, TextAnchor.MiddleRight, FontStyle.Bold), F.TopLeft, 400, y, 220, 36);
+            }
+            popup.currentRentText = At(Ink("CurrentRent", d, "", 24, TextAnchor.MiddleLeft, FontStyle.Bold, Copper), F.TopLeft, 60, -490, 880, 36);
+            popup.buffText = At(Ink("Buffs", d, "", 22, TextAnchor.UpperLeft, FontStyle.Normal, UITheme.AiBadge), F.TopLeft, 60, -532, 880, 60);
+            popup.descText = At(Ink("Desc", d, "", 22, TextAnchor.UpperLeft, FontStyle.Italic, UITheme.InkDim), F.TopLeft, 60, -600, 880, 56);
+            root.gameObject.SetActive(false);
+            return popup;
+        }
+
+        private static PlayerInfoPopup BuildPlayerInfo(Transform parent)
+        {
+            var root = F.CreateRect("PlayerInfo", parent);
+            F.Stretch(root);
+            var popup = root.gameObject.AddComponent<PlayerInfoPopup>();
+            popup.maskButton = MaskButton(root);
+            var d = At(Plate("Dialog", root, ArtNames.Dialog, UITheme.Paper, 2f, raycast: true), F.Center, 0, 0, 1160, 780).transform;
+            popup.closeButton = CloseButton(d);
+            popup.portrait = At(F.CreateImage("Portrait", d, null, PaperDark), F.TopLeft, 50, -60, 270, 405).gameObject.AddComponent<ArtImage>();
+            popup.colorBar = At(F.CreateImage("ColorBar", d, null, UITheme.Primary), F.TopLeft, 344, -70, 10, 96);
+            popup.nameText = At(Ink("Name", d, "", 38, TextAnchor.MiddleLeft, FontStyle.Bold), F.TopLeft, 370, -64, 700, 50);
+            popup.characterText = At(Ink("Character", d, "", 26, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.TopLeft, 370, -118, 700, 36);
+            popup.moneyText = At(Ink("Money", d, "", 28, TextAnchor.MiddleLeft, FontStyle.Bold, Copper), F.TopLeft, 344, -170, 740, 40);
+            popup.skillsText = At(Ink("Skills", d, "", 22, TextAnchor.UpperLeft), F.TopLeft, 344, -222, 760, 150);
+            popup.propertiesText = At(Ink("Properties", d, "", 22, TextAnchor.UpperLeft), F.TopLeft, 344, -380, 760, 200);
+            popup.handText = At(Ink("Hand", d, "", 22, TextAnchor.UpperLeft), F.TopLeft, 50, -480, 280, 100);
+            popup.statusText = At(Ink("Status", d, "", 22, TextAnchor.UpperLeft, FontStyle.Normal, UITheme.InkDim), F.TopLeft, 50, -596, 1040, 70);
+            root.gameObject.SetActive(false);
+            return popup;
+        }
+
+        private static ResultPanel BuildResult(Transform parent)
+        {
+            var root = F.CreateRect("Result", parent);
+            F.Stretch(root);
+            var panel = root.gameObject.AddComponent<ResultPanel>();
+            var groupRt = F.CreateRect("Group", root);
+            F.Stretch(groupRt);
+            panel.group = groupRt.gameObject.AddComponent<CanvasGroup>();
+            Fill(F.CreateImage("Background", groupRt, ArtNames.ResultBg, UITheme.Background, raycast: true));
+            var card = At(Plate("Card", groupRt, ArtNames.Panel, UITheme.Paper, 1.2f), F.Center, 0, -20, 1500, 900).transform;
+            panel.card = (RectTransform)card;
+            panel.titleText = At(Ink("Title", card, "对局结束", 64, TextAnchor.MiddleCenter, FontStyle.Bold, Copper), F.Top, 0, -40, 1200, 80);
+            panel.subtitleText = At(Ink("Subtitle", card, "", 28, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -122, 1200, 40);
+            panel.rows = new ResultRowView[3];
+            for (var i = 0; i < 3; i++)
+            {
+                var row = F.CreateRect("Row" + i, card);
+                F.Place(row, F.Top, new Vector2(0, -176 - i * 172), new Vector2(1380, 158));
+                var view = row.gameObject.AddComponent<ResultRowView>();
+                var me = F.CreateImage("MeFrame", row, null, new Color32(0xFF, 0xE0, 0x66, 0xFF));
+                Fill(me, -5, -5, -5, -5);
+                view.meFrame = me.gameObject;
+                Fill(F.CreateImage("Background", row, null, PaperDark));
+                view.medal = At(F.CreateImage("Medal", row, null, UITheme.Highlight), F.Left, 20, 0, 96, 96).gameObject.AddComponent<ArtImage>();
+                view.rankText = At(Ink("Rank", row, "1", 40, TextAnchor.MiddleCenter, FontStyle.Bold), F.Left, 20, 0, 96, 96);
+                view.avatar = At(F.CreateImage("Avatar", row, null, UITheme.Disabled), F.Left, 132, 0, 122, 122).gameObject.AddComponent<ArtImage>();
+                view.colorBar = At(F.CreateImage("ColorBar", row, null, UITheme.Primary), F.Left, 268, 0, 8, 110);
+                view.nameText = At(Ink("Name", row, "", 32, TextAnchor.MiddleLeft, FontStyle.Bold), F.Left, 292, 40, 560, 44);
+                view.assetsText = At(Ink("Assets", row, "", 30, TextAnchor.MiddleLeft, FontStyle.Bold, Copper), F.Left, 292, 0, 330, 38);
+                view.cashText = At(Ink("Cash", row, "", 24, TextAnchor.MiddleLeft), F.Left, 640, 0, 260, 38);
+                view.noteText = At(Ink("Note", row, "", 24, TextAnchor.MiddleLeft, FontStyle.Bold, UITheme.Danger), F.Left, 920, 0, 300, 38);
+                view.statsText = At(Ink("Stats", row, "", 20, TextAnchor.MiddleLeft, FontStyle.Normal, UITheme.InkDim), F.Left, 292, -44, 1070, 30);
+            }
+            panel.noteText = At(Ink("Note", card, "", 22, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Bottom, 0, 150, 1200, 30);
+            panel.viewBoardButton = At(Btn("ViewBoardButton", card, "看棋盘", "ui_common_button_02", UITheme.Secondary), F.Bottom, -440, 44, 260, 92);
+            panel.replayButton = At(Btn("ReplayButton", card, "再来一局", "ui_common_button_01", UITheme.Good, UITheme.FontLarge), F.Bottom, 0, 44, 320, 100);
+            panel.lobbyButton = At(Btn("LobbyButton", card, "返回大厅", "ui_common_button_02", UITheme.Secondary), F.Bottom, 440, 44, 260, 92);
+            panel.reopenButton = At(Btn("ReopenButton", root, "查看结算", "ui_common_button_01", UITheme.Good), F.Bottom, 0, 110, 300, 92);
+            panel.reopenButton.gameObject.SetActive(false);
+            root.gameObject.SetActive(false);
+            return panel;
+        }
+
+        private static MessageDialog BuildDialog(Transform parent)
+        {
+            var root = F.CreateRect("MessageDialog", parent);
+            F.Stretch(root);
+            var dialog = root.gameObject.AddComponent<MessageDialog>();
+            Fill(F.CreateImage("Mask", root, null, UITheme.Mask, raycast: true));
+            var d = At(Plate("Dialog", root, ArtNames.Dialog, UITheme.Paper, 2f, raycast: true), F.Center, 0, 0, 900, 520).transform;
+            dialog.titleText = At(Ink("Title", d, "提示", 40, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -58, 800, 56);
+            dialog.messageText = At(Ink("Message", d, "", 30), F.Center, 0, 20, 760, 200);
+            dialog.okButton = At(Btn("OkButton", d, "确定", "ui_common_button_01", UITheme.Good), F.Bottom, 140, 56, 260, 90);
+            dialog.okLabel = dialog.okButton.transform.Find("Label").GetComponent<Text>();
+            dialog.secondButton = At(Btn("SecondButton", d, "取消", "ui_common_button_02", UITheme.Secondary), F.Bottom, -140, 56, 260, 90);
+            dialog.secondLabel = dialog.secondButton.transform.Find("Label").GetComponent<Text>();
+            root.gameObject.SetActive(false);
+            return dialog;
+        }
+
+        private static ReconnectOverlay BuildReconnect(Transform parent)
+        {
+            var holder = F.CreateRect("Reconnect", parent);
+            F.Stretch(holder);
+            var view = holder.gameObject.AddComponent<ReconnectOverlay>();
+            var mask = F.CreateImage("Overlay", holder, null, new Color(0, 0, 0, 0.7f), raycast: true);
+            Fill(mask);
+            view.root = mask.gameObject;
+            var spinner = F.MakeFilled(At(F.CreateImage("Spinner", mask.transform, ArtNames.Ring, UITheme.Highlight), F.Center, 0, 50, 130, 130), Image.FillMethod.Radial360, 2);
+            spinner.fillAmount = 0.75f;
+            view.spinner = spinner.rectTransform;
+            view.spinner.pivot = new Vector2(0.5f, 0.5f);
+            view.text = At(Light("Text", mask.transform, "网络中断，正在重连…", 36), F.Center, 0, -70, 1200, 60);
+            mask.gameObject.SetActive(false);
             return view;
         }
 
         private static DiceView BuildDice(Transform parent)
         {
             var root = F.CreateRect("Dice", parent);
-            F.Place(root, F.Bottom, new Vector2(0, 104), new Vector2(560, 190));
+            F.Place(root, F.Bottom, new Vector2(86, 84), new Vector2(560, 190));
             var view = root.gameObject.AddComponent<DiceView>();
             view.group = root.gameObject.AddComponent<CanvasGroup>();
             view.group.blocksRaycasts = false;
@@ -478,8 +943,11 @@ namespace DiceTycoon.Client.Editor
             view.highlight = WorldChild<SpriteRenderer>("Highlight", root.transform, Vector3.zero);
             view.baseSprite = WorldArt("Base", root.transform, Vector3.zero);
             view.groupBand = WorldArt("GroupBand", root.transform, new Vector3(0, 0.26f, 0));
-            view.ownerMark = WorldArt("OwnerMark", root.transform, new Vector3(0.55f, 0.02f, 0));
-            view.building = WorldArt("Building", root.transform, new Vector3(-0.55f, -0.02f, 0));
+            // 旗杆和旗面是同尺寸、对齐的两张图（旗面按座位染色）
+            view.ownerPole = WorldArt("OwnerPole", root.transform, new Vector3(0.5f, -0.02f, 0));
+            view.ownerMark = WorldArt("OwnerMark", root.transform, new Vector3(0.5f, -0.02f, 0));
+            view.building = WorldArt("Building", root.transform, new Vector3(-0.42f, -0.1f, 0));
+            view.buffMark = WorldArt("BuffMark", root.transform, new Vector3(0, 0.12f, 0));
             view.label = WorldText("Label", root.transform, new Vector3(0, -0.26f, 0), "格子", 0.035f, new Color32(0x3A, 0x30, 0x28, 0xFF), FontStyle.Bold);
             return root;
         }

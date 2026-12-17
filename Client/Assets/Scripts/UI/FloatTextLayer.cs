@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using DiceTycoon.Client.AssetLoading;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,6 +13,8 @@ namespace DiceTycoon.Client.UI
     public sealed class FloatTextLayer : MonoBehaviour
     {
         public Text template;
+        /// <summary>模板里文字左侧的图标（可选，例如技能/Buff 图标）</summary>
+        public ArtImage templateIcon;
         public Camera worldCamera;
 
         public float Duration = 1.3f;
@@ -27,13 +30,22 @@ namespace DiceTycoon.Client.UI
             template.gameObject.SetActive(false);
         }
 
-        public void Show(string text, Color color, Vector3 worldPos, float delay = 0)
+        public void Show(string text, Color color, Vector3 worldPos, float delay = 0, string icon = null)
         {
             if (this == null || !isActiveAndEnabled) return;
             var t = Instantiate(template, transform);
             t.gameObject.SetActive(true);
             t.text = text;
             t.color = color;
+            if (templateIcon != null)
+            {
+                var iconImage = t.transform.Find(templateIcon.name)?.GetComponent<ArtImage>();
+                if (iconImage != null)
+                {
+                    iconImage.gameObject.SetActive(!string.IsNullOrEmpty(icon));
+                    if (!string.IsNullOrEmpty(icon)) iconImage.SetArt(icon);
+                }
+            }
             AnimateAsync(t, worldPos, delay).Forget();
         }
 

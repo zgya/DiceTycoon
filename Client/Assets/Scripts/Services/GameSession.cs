@@ -27,6 +27,12 @@ namespace DiceTycoon.Client.Services
         public string GameId { get; private set; }
         public ClientGame Game { get; private set; }
         public int MySeat => Game?.ViewerSeat ?? -1;
+        /// <summary>本局数据（结算页用），按收到的事件累加</summary>
+        public GameStats Stats { get; } = new GameStats();
+        /// <summary>正在等 ReconnectResp</summary>
+        public bool Resuming => _resuming;
+        /// <summary>上一局的地图（结算页“再来一局”用）</summary>
+        public int LastMapId { get; private set; }
 
         /// <summary>新事件（已应用到 Game 之后触发）</summary>
         public event Action<IReadOnlyList<GameEvent>> EventsApplied;
@@ -109,7 +115,7 @@ namespace DiceTycoon.Client.Services
                 ResumeAsync(GameId).Forget();
                 return;
             }
-            EventsApplied?.Invoke(push.Events);
+            OnApplied(push.Events);
         }
 
         private void OnSnapshot(SnapshotPush push)
@@ -117,16 +123,32 @@ namespace DiceTycoon.Client.Services
             if (push.Snapshot == null) return;
             if (GameId != null && push.Snapshot.GameId != GameId) return;
             Begin(push.Snapshot.GameId, ClientGame.FromSnapshot(_tables, push.Snapshot));
-            Resynced?.Invoke();
+            OnResynced();
         }
 
         private void Begin(string gameId, ClientGame game)
         {
             var wasActive = Active && GameId == gameId;
+            if (!wasActive) Stats.Reset();
             GameId = gameId;
             Game = game;
             Active = true;
             if (!wasActive) Entered?.Invoke();
+        }
+
+        private void OnApplied(IReadOnlyList<GameEvent> events)
+        {
+            Stats.ApplyAll(events);
+            if (Game?.Snapshot != null) LastMapId = Game.Snapshot.MapId;
+            EventsApplied?.Invoke(events);
+        }
+
+        private void OnResynced()
+        {
+            // 快照之前的事件拿不到了：统计只能标记为不完整
+            Stats.MarkPartial(Game?.Snapshot);
+            if (Game?.Snapshot != null) LastMapId = Game.Snapshot.MapId;
+            Resynced?.Invoke();
         }
 
         // ================= 重连 =================
@@ -180,13 +202,13 @@ namespace DiceTycoon.Client.Services
                         return;
                     }
                     Debug.Log($"[Game] 重连成功：补发 {events.Count} 个事件");
-                    if (events.Count > 0) EventsApplied?.Invoke(events);
+                    if (events.Count > 0) OnApplied(events);
                 }
                 else if (resp.Snapshot != null)
                 {
                     Debug.Log($"[Game] 重连成功：快照 seq={resp.Snapshot.Seq}");
                     Begin(gameId, ClientGame.FromSnapshot(_tables, resp.Snapshot));
-                    Resynced?.Invoke();
+                    OnResynced();
                 }
             }
             catch (Exception ex)

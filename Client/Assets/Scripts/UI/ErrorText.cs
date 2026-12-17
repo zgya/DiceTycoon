@@ -29,6 +29,18 @@ namespace DiceTycoon.Client.UI
                 case ErrorCode.CharSelectClosed: return "选角已结束";
                 case ErrorCode.InvalidCharacter: return "角色不可用";
                 case ErrorCode.GameNotFound: return "对局不存在或已结束";
+                case ErrorCode.NotInGame: return "你不在这局对局中";
+                case ErrorCode.NotYourTurn: return "还没轮到你";
+                case ErrorCode.InvalidPhase: return "现在不能这样操作（可能已超时）";
+                case ErrorCode.NotEnoughCash: return "现金不足";
+                case ErrorCode.InvalidTarget: return "目标不合法，请重新选择";
+                case ErrorCode.CardNotUsable: return "这张卡现在不能使用";
+                case ErrorCode.SkillAlreadyUsed: return "技能本局已经用过了";
+                case ErrorCode.NotOwner: return "这不是你的地产";
+                case ErrorCode.CannotUpgrade: return "这块地产不能再升级";
+                case ErrorCode.AlreadyUpgradedThisTurn: return "这块地产本回合已经升级过";
+                case ErrorCode.WrongTile: return "待购买的格子已变化";
+                case ErrorCode.InvalidIntent: return "无效操作";
                 default: return "错误：" + code;
             }
         }

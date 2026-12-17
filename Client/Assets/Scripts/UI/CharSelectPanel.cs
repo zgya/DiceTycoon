@@ -102,7 +102,7 @@ namespace DiceTycoon.Client.UI
                 {
                     var def = App.Tables.TbCharacter.GetOrDefault(cid);
                     slot.charText.text = def != null ? def.Name : "?";
-                    slot.avatar.SetArt(def?.AvatarArt, Placeholder.ColorFor(def?.AvatarArt));
+                    slot.avatar.SetArt(ArtNames.Avatar(def?.AvatarArt), Placeholder.ColorFor(def?.AvatarArt));
                 }
                 else
                 {

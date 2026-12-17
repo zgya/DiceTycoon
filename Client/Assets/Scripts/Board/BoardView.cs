@@ -86,6 +86,7 @@ namespace DiceTycoon.Client.Board
                     if (tile == null) continue;
                     tile.SetOwner(p.OwnerSeat);
                     tile.SetLevel(p.Level);
+                    tile.SetBuffIcon(BuffIcon(p.Buffs));
                     owned.Add(p.TileIndex);
                 }
             }
@@ -94,6 +95,7 @@ namespace DiceTycoon.Client.Board
                 if (owned.Contains(kv.Key)) continue;
                 kv.Value.SetOwner(null);
                 kv.Value.SetLevel(0);
+                kv.Value.SetBuffIcon(null);
             }
 
             // 棋子
@@ -109,6 +111,40 @@ namespace DiceTycoon.Client.Board
                 pawn.SetBankrupt(p.Bankrupt);
                 if (force || !pawn.Animating) pawn.SetPosition(PawnPosition(p.Position, p.Seat));
             }
+        }
+
+        /// <summary>最新一个 Buff 的图标（配表 TbBuff.icon）</summary>
+        private string BuffIcon(System.Collections.Generic.List<DiceTycoon.Shared.Protocol.BuffSnapshot> buffs)
+        {
+            if (buffs == null || buffs.Count == 0) return null;
+            var def = _tables.TbBuff.GetOrDefault(buffs[buffs.Count - 1].BuffId);
+            return def?.Icon ?? "";
+        }
+
+        /// <summary>世界坐标落在哪个格子上（菱形命中测试）；没有返回 -1</summary>
+        public int TileAt(Vector3 world)
+        {
+            if (Layout == null) return -1;
+            var local = tilesRoot.InverseTransformPoint(world);
+            var best = -1;
+            var bestD = float.MaxValue;
+            foreach (var def in Layout.Tiles)
+            {
+                var c = Layout.TileCenter(def.Index);
+                var d = Mathf.Abs(local.x - c.x) / (Layout.TileWidth / 2) + Mathf.Abs(local.y - c.y) / (Layout.TileHeight / 2);
+                if (d <= 1f && d < bestD)
+                {
+                    bestD = d;
+                    best = def.Index;
+                }
+            }
+            return best;
+        }
+
+        /// <summary>高亮一组格子（选择模式、可升级提示）；传 null 清除</summary>
+        public void SetSelectable(ICollection<int> tiles, Color color)
+        {
+            foreach (var kv in _tiles) kv.Value.SetSelectable(tiles != null && tiles.Contains(kv.Key), color);
         }
 
         /// <summary>离开对局：清掉棋子（格子保留，下一局同图可复用）</summary>

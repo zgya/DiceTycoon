@@ -23,7 +23,7 @@ public class ClientGameTests
     }
 
     /// <summary>用 AI 打一整局；每一批事件按座位脱敏后喂给对应的 ClientGame，并和快照比对</summary>
-    private static int PlayAndMirror(Tables tables, ulong seed, int[] characters, int resyncAtStep = -1)
+    private static int PlayAndMirror(Tables tables, ulong seed, int[] characters, int resyncAtStep = -1, bool checkAssets = false)
     {
         var engine = new GameEngine(tables, new SeededRandom(seed));
         var agent = new DefaultAgent(tables);
@@ -44,6 +44,13 @@ public class ClientGameTests
             {
                 mirrors[seat].ApplyAll(Visibility.RedactAll(events, seat));
                 AssertSameSnapshot(Visibility.Snapshot(state, seat), mirrors[seat].Snapshot, $"seed={seed} seat={seat} {where}");
+            }
+            // 界面显示的总资产与服务器排名用的一致（只抽查座位 0 的视图，避免测试太慢）
+            if (checkAssets)
+            {
+                var assets = mirrors[0].TotalAssetsAll();
+                for (var s = 0; s < assets.Length; s++)
+                    Assert.Equal(engine.GetTotalAssets(state, s), assets[s]);
             }
         }
 
@@ -80,7 +87,7 @@ public class ClientGameTests
     [InlineData(2UL)]
     [InlineData(3UL)]
     public void FixtureTables_MirrorMatchesSnapshotAfterEveryBatch(ulong seed)
-        => PlayAndMirror(TestGame.Tables, seed, new[] { 1, 2, 3 });
+        => PlayAndMirror(TestGame.Tables, seed, new[] { 1, 2, 3 }, checkAssets: true);
 
     [Fact]
     public void LiveTables_ManyGames_MirrorMatchesSnapshotAfterEveryBatch()
@@ -95,6 +102,62 @@ public class ClientGameTests
     {
         for (ulong seed = 200; seed < 210; seed++)
             PlayAndMirror(TestGame.LiveTables, seed, new[] { 1, 2, 4 }, resyncAtStep: 40);
+    }
+
+    [Fact]
+    public void DisplayRent_无主为0_有主时与等级租金一致()
+    {
+        var engine = new GameEngine(TestGame.Tables, new SeededRandom(1));
+        var start = engine.Start(new GameSetup
+        {
+            GameId = "g", MapId = 1,
+            Seats = Enumerable.Range(0, 3).Select(i => new SeatSetup { PlayerId = $"p{i}", Nickname = $"P{i}", CharacterId = 0 }).ToList(),
+        });
+        var mirror = new ClientGame(TestGame.Tables, 0);
+        mirror.ApplyAll(Visibility.RedactAll(start.Events, 0));
+        var tile = mirror.Snapshot.Properties.First(p => TestGame.Tables.TbProperty.Get(MapInfo.Build(TestGame.Tables, 1).Tiles[p.TileIndex].PropertyId!.Value).Kind == PropertyKind.Land).TileIndex;
+        Assert.Equal(0, mirror.DisplayRent(tile));
+
+        var seq = mirror.LastSeq;
+        mirror.Apply(new PropertyBoughtEvent { Seq = ++seq, Seat = 1, TileIndex = tile, Price = 1 });
+        mirror.Apply(new PropertyUpgradedEvent { Seq = ++seq, Seat = 1, TileIndex = tile, Level = 2, Cost = 0 });
+        var def = MapInfo.Build(TestGame.Tables, 1).PropertyByTile[tile];
+        Assert.Equal(def.Rents[2], mirror.DisplayRent(tile));
+    }
+
+    [Fact]
+    public void GameStats_按事件累加_租金收支平衡()
+    {
+        var engine = new GameEngine(TestGame.Tables, new SeededRandom(5));
+        var agent = new DefaultAgent(TestGame.Tables);
+        var rng = new SeededRandom(9);
+        var start = engine.Start(new GameSetup
+        {
+            GameId = "g", MapId = 1,
+            Seats = Enumerable.Range(0, 3).Select(i => new SeatSetup { PlayerId = $"p{i}", Nickname = $"P{i}", CharacterId = i + 1 }).ToList(),
+        });
+        var state = start.State;
+        var all = new List<GameEvent>(start.Events);
+        for (var i = 0; i < 5000 && state.Phase != Phase.GameOver; i++)
+        {
+            var pending = state.Pending!;
+            var r = engine.Apply(state, pending.Seat, agent.Decide(GameView.Create(state, pending.Seat), pending, rng));
+            all.AddRange(r.Events);
+        }
+
+        var stats = new GameStats();
+        stats.ApplyAll(Visibility.RedactAll(all, 0));
+        Assert.False(stats.Partial);
+        Assert.Equal(3, stats.Players.Count);
+        Assert.Equal(stats.Players.Sum(p => p.RentPaid), stats.Players.Sum(p => p.RentReceived));
+        Assert.Equal(all.OfType<RentPaidEvent>().Sum(e => e.Amount), stats.Players.Sum(p => p.RentPaid));
+        Assert.Equal(all.OfType<PropertyBoughtEvent>().Count(), stats.Players.Sum(p => p.PropertiesBought));
+        Assert.Equal(all.OfType<CardDrawnEvent>().Count(), stats.Players.Sum(p => p.CardsDrawn));
+        Assert.Equal(state.Round, stats.Rounds);
+        foreach (var p in state.Players) Assert.True(stats.Of(p.Seat).MaxCash >= TestGame.Tables.TbConstant.InitialCash);
+
+        stats.MarkPartial(Visibility.Snapshot(state, 0));
+        Assert.True(stats.Partial);
     }
 
     [Fact]

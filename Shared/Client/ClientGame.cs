@@ -75,6 +75,40 @@ namespace DiceTycoon.Shared.Client
             return GameView.FromSnapshot(Snapshot);
         }
 
+        // ==================== 展示用的数值（界面显示，不影响任何结果） ====================
+
+        /// <summary>只读查询不会用到随机数；万一用到说明调用错了</summary>
+        private sealed class NoRandom : IRandom
+        {
+            public int Next(int minInclusive, int maxExclusive) => throw new InvalidOperationException("展示查询不应使用随机数");
+        }
+
+        private GameEngine _displayEngine;
+        private GameEngine DisplayEngine => _displayEngine ?? (_displayEngine = new GameEngine(_tables, new NoRandom()));
+
+        /// <summary>
+        /// 各座位的总资产（现金 + 地产价值），与服务器结算排名用的是同一个公式（Economy.TotalAssets）。
+        /// 只在场面变化时调用：每次都会从快照生成一份视图。
+        /// </summary>
+        public int[] TotalAssetsAll()
+        {
+            var state = ToView().State;
+            var result = new int[state.Players.Count];
+            for (var i = 0; i < result.Length; i++) result[i] = DisplayEngine.GetTotalAssets(state, i);
+            return result;
+        }
+
+        /// <summary>
+        /// 地产当前的基础租金（含垄断倍率、车站数量，未计 Buff/技能等效果修正）；无主地产返回 0。
+        /// 用于格子详情展示，实际收租以服务器的 RentPaid 为准。
+        /// </summary>
+        public int DisplayRent(int tileIndex)
+        {
+            var gc = DisplayEngine.CreateContext(ToView().State);
+            var prop = gc.State.PropertyAt(tileIndex);
+            return prop == null ? 0 : gc.RoundMoney(Economy.BaseRent(gc, prop));
+        }
+
         public void ApplyAll(IEnumerable<GameEvent> events)
         {
             foreach (var e in events) Apply(e);

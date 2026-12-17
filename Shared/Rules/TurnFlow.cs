@@ -179,13 +179,23 @@ namespace DiceTycoon.Shared.Rules
 
         public static AwaitOptions BuildOptions(GameContext gc, int seat, Phase phase)
         {
-            var o = new AwaitOptions { Upgrades = new List<UpgradeOption>(), UsableCardInstanceIds = new List<int>() };
+            var o = new AwaitOptions
+            {
+                Upgrades = new List<UpgradeOption>(), UsableCardInstanceIds = new List<int>(),
+                SkillTargets = new List<TargetArgs>(), CardTargets = new List<CardTargetOption>(),
+            };
             switch (phase)
             {
                 case Phase.PreRoll:
-                    o.CanUseSkill = SkillUse.Targets(gc, seat).Count > 0;
+                    o.SkillTargets = SkillUse.Targets(gc, seat);
+                    o.CanUseSkill = o.SkillTargets.Count > 0;
                     foreach (var c in gc.Player(seat).Hand)
-                        if (CardUse.Targets(gc, seat, c.InstanceId).Count > 0) o.UsableCardInstanceIds.Add(c.InstanceId);
+                    {
+                        var targets = CardUse.Targets(gc, seat, c.InstanceId);
+                        if (targets.Count == 0) continue;
+                        o.UsableCardInstanceIds.Add(c.InstanceId);
+                        o.CardTargets.Add(new CardTargetOption { InstanceId = c.InstanceId, Targets = targets });
+                    }
                     break;
                 case Phase.AwaitBuy:
                     o.BuyTileIndex = gc.State.Turn.PendingBuyTile;

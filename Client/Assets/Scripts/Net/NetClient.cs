@@ -71,6 +71,25 @@ namespace DiceTycoon.Client.Net
 
         private static double Now => Time.realtimeSinceStartupAsDouble;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        /// <summary>调试用：模拟断网到这个时间点（期间所有连接尝试都失败）</summary>
+        private double _debugOutageUntil;
+
+        /// <summary>
+        /// 调试用：立刻掐断当前连接（和真实断网一样走自动重连），并在 seconds 秒内让重连失败。
+        /// 服务器会因为连接关闭把本座位标为掉线并托管；超过 ReconnectHold（120 秒）席位释放。
+        /// </summary>
+        public void DebugSimulateOutage(float seconds)
+        {
+            _debugOutageUntil = Now + seconds;
+            var conn = _conn;
+            if (conn == null || conn.Closed) return;
+            Debug.LogWarning($"[Net] 调试：模拟断网 {seconds:0} 秒");
+            conn.LastError = "调试：模拟断网";
+            try { conn.Socket.CancelConnection(); } catch (Exception) { }
+        }
+#endif
+
         // ================= 公共接口 =================
 
         /// <summary>
@@ -167,6 +186,10 @@ namespace DiceTycoon.Client.Net
         private async UniTask<Connection> OpenSocketAsync(string url, CancellationToken ct)
         {
             CloseSocket();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (Now < _debugOutageUntil)
+                throw new NetDisconnectedException($"调试：模拟断网中（还剩 {_debugOutageUntil - Now:0} 秒）");
+#endif
             WebSocket socket;
             try
             {

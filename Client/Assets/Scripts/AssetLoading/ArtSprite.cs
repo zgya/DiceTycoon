@@ -26,6 +26,8 @@ namespace DiceTycoon.Client.AssetLoading
         [SerializeField] private Color placeholderColor = Color.gray;
         [Tooltip("占位图的尺寸（世界单位）")]
         [SerializeField] private Vector2 size = Vector2.one;
+        [Tooltip("正式图也乘上颜色（例如按座位染色的旗面）")]
+        [SerializeField] private bool tintArt;
 
         private string _loadedName;
         private CancellationTokenSource _cts;
@@ -46,7 +48,14 @@ namespace DiceTycoon.Client.AssetLoading
         public void SetColor(Color color)
         {
             placeholderColor = color;
-            if (_loadedName == null) Renderer.color = color;
+            if (_loadedName == null || tintArt) Renderer.color = color;
+        }
+
+        /// <summary>正式图是否也按颜色染色</summary>
+        public bool TintArt
+        {
+            get => tintArt;
+            set => tintArt = value;
         }
 
         private void Start()
@@ -106,7 +115,7 @@ namespace DiceTycoon.Client.AssetLoading
             _loadedName = name;
             var r = Renderer;
             r.sprite = sprite;
-            r.color = Color.white;
+            r.color = tintArt ? placeholderColor : Color.white;
             // 正式图按宽度对齐占位尺寸，保持图片自身比例
             var w = sprite.bounds.size.x;
             var k = w > 0 ? size.x / w : 1;

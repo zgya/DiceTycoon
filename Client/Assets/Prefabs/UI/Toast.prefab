@@ -90,6 +90,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   artName: ui_common_toast_01
   placeholderColor: {r: 0.08627451, g: 0.1254902, b: 0.17254902, a: 0.9411765}
+  tintArt: 0
 --- !u!1 &1100325207953361690
 GameObject:
   m_ObjectHideFlags: 0

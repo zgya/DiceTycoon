@@ -112,6 +112,18 @@ namespace DiceTycoon.Shared.Protocol
         [Key(3)] public bool CanUseSkill { get; set; }
         /// <summary>PreRoll：可主动使用的手牌实例 ID</summary>
         [Key(4)] public List<int> UsableCardInstanceIds { get; set; }
+        /// <summary>PreRoll：主动技能的合法目标（不需要选目标时是一个空的 TargetArgs）；客户端选择模式只高亮这些</summary>
+        [Key(5)] public List<TargetArgs> SkillTargets { get; set; }
+        /// <summary>PreRoll：每张可用手牌的合法目标，与 UsableCardInstanceIds 一一对应</summary>
+        [Key(6)] public List<CardTargetOption> CardTargets { get; set; }
+    }
+
+    /// <summary>一张手牌的合法目标</summary>
+    [MessagePackObject]
+    public sealed class CardTargetOption
+    {
+        [Key(0)] public int InstanceId { get; set; }
+        [Key(1)] public List<TargetArgs> Targets { get; set; }
     }
 
     [MessagePackObject]
