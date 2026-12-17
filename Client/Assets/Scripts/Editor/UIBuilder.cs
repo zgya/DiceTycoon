@@ -942,7 +942,8 @@ namespace DiceTycoon.Client.Editor
             var view = root.AddComponent<TileView>();
             view.highlight = WorldChild<SpriteRenderer>("Highlight", root.transform, Vector3.zero);
             view.baseSprite = WorldArt("Base", root.transform, Vector3.zero);
-            view.groupBand = WorldArt("GroupBand", root.transform, new Vector3(0, 0.26f, 0));
+            // 名字底衬（色组色），运行时按字数定尺寸并对齐到名字下方
+            view.groupBand = WorldArt("GroupBand", root.transform, new Vector3(0, -0.26f, 0));
             // 旗杆和旗面是同尺寸、对齐的两张图（旗面按座位染色）
             view.ownerPole = WorldArt("OwnerPole", root.transform, new Vector3(0.5f, -0.02f, 0));
             view.ownerMark = WorldArt("OwnerMark", root.transform, new Vector3(0.5f, -0.02f, 0));

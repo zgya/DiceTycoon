@@ -8,12 +8,13 @@ using UnityEngine;
 namespace DiceTycoon.Client.Board
 {
     /// <summary>
-    /// 一个格子：底板（菱形）、色组条、地主旗（旗杆 + 按座位染色的旗面）、建筑（按等级换图）、Buff 标记、名字。
+    /// 一个格子：底板（菱形）、名字（地产的名字底衬是色组色）、地主旗（旗杆 + 按座位染色的旗面）、建筑（按等级换图）、Buff 标记、名字。
     /// 由 Tools/Build UI 生成 Prefab（Tile.prefab），BoardView 按配表实例化。
     /// </summary>
     public sealed class TileView : MonoBehaviour
     {
         public ArtSprite baseSprite;
+        /// <summary>名字底衬：地产按色组染色，其他格子不显示</summary>
         public ArtSprite groupBand;
         /// <summary>旗面（按座位染色）</summary>
         public ArtSprite ownerMark;
@@ -37,6 +38,9 @@ namespace DiceTycoon.Client.Board
         /// <summary>建筑每升一级增加的高度（世界单位）</summary>
         public const float LevelHeight = 0.22f;
 
+        /// <summary>名字文字的颜色（底衬为浅色或没有底衬时）</summary>
+        private static readonly Color LabelInk = new Color32(0x3A, 0x30, 0x28, 0xFF);
+
         public void Setup(TileDef def, PropertyDef property, Color groupColor, BoardLayout layout)
         {
             Index = def.Index;
@@ -54,9 +58,23 @@ namespace DiceTycoon.Client.Board
                 : GameColors.TileType(def.Type);
             baseSprite.Setup(art, PlaceholderShape.Diamond, baseColor, new Vector2(w, h));
 
+            label.text = ShortName(def, property);
             var hasGroup = property != null && property.ColorGroupId.HasValue;
             groupBand.gameObject.SetActive(hasGroup);
-            if (hasGroup) groupBand.Setup(null, PlaceholderShape.Diamond, groupColor, new Vector2(w * 0.38f, h * 0.38f));
+            label.color = LabelInk;
+            if (hasGroup)
+            {
+                // 名字底衬：宽度按字数估算（TextMesh 每个汉字约 characterSize × fontSize / 10 宽），轴心在底边中点
+                var charW = label.characterSize * label.fontSize * 0.1f;
+                var plateW = Mathf.Max(1, label.text.Length) * charW + charW * 0.7f;
+                var plateH = charW * 1.35f;
+                var labelPos = label.transform.localPosition;
+                groupBand.transform.localPosition = new Vector3(labelPos.x, labelPos.y - plateH * 0.5f, labelPos.z);
+                groupBand.Setup(null, PlaceholderShape.Square, groupColor, new Vector2(plateW, plateH));
+                // 深色底衬用白字
+                var luminance = 0.299f * groupColor.r + 0.587f * groupColor.g + 0.114f * groupColor.b;
+                if (luminance < 0.6f) label.color = Color.white;
+            }
 
             ownerPole.Setup(ArtNames.Flag, PlaceholderShape.Square, new Color32(0x6B, 0x4F, 0x3A, 0xFF), new Vector2(0.05f, 0.42f));
             ownerMark.TintArt = true;
@@ -66,8 +84,6 @@ namespace DiceTycoon.Client.Board
             highlight.sprite = Placeholder.Diamond;
             highlight.transform.localScale = new Vector3(layout.TileWidth * 1.04f, layout.TileHeight * 1.04f / 0.5f, 1);
             highlight.gameObject.SetActive(false);
-
-            label.text = ShortName(def, property);
 
             // 越靠下越后画；格子整体在棋子下面
             var order = BoardLayout.SortingOrderFor(transform.position);
