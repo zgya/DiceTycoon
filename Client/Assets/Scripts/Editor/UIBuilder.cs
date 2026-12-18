@@ -495,7 +495,10 @@ namespace DiceTycoon.Client.Editor
             hud.banner = banner.gameObject.AddComponent<CanvasGroup>();
             hud.banner.blocksRaycasts = false;
             hud.bannerText = Ink("Text", banner.transform, "", 50, TextAnchor.MiddleCenter, FontStyle.Bold);
-            Fill(hud.bannerText, 150, 40, 150, 60);
+            // 彩带图的米色字底偏上（下面是两条折回的燕尾），九宫格上边 49、下边 116：
+            // 220 高时字底大约在距顶 50–115 的位置，文字放在这一段的正中
+            Fill(hud.bannerText, 150, 105, 150, 49);
+            hud.bannerText.verticalOverflow = VerticalWrapMode.Overflow;
 
             hud.floatText = BuildFloatText(root);
             hud.coins = BuildCoinLayer(root);
