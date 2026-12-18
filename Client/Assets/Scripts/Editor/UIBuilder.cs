@@ -508,13 +508,15 @@ namespace DiceTycoon.Client.Editor
             hud.hostingBar = BuildHostingBar(root);
 
             // ---------- 表现层 ----------
-            var banner = At(Plate("Banner", root, "ui_common_banner_01", UITheme.Paper), F.Center, 0, 170, 1000, 220);
+            // 横幅放在屏幕上部、紧贴顶部玩家栏下方（玩家栏约占顶部 200）
+            var banner = At(Plate("Banner", root, "ui_common_banner_01", UITheme.Paper), F.Center, 0, 235, 1000, 220);
             hud.banner = banner.gameObject.AddComponent<CanvasGroup>();
             hud.banner.blocksRaycasts = false;
             hud.bannerText = Ink("Text", banner.transform, "", 50, TextAnchor.MiddleCenter, FontStyle.Bold);
             // 彩带图的米色字底偏上（下面是两条折回的燕尾），九宫格上边 49、下边 116：
             // 220 高时字底大约在距顶 50–115 的位置，文字放在这一段的正中
-            Fill(hud.bannerText, 150, 105, 150, 49);
+            // 中文字形在行框里偏下，再往上提一点
+            Fill(hud.bannerText, 150, 113, 150, 41);
             hud.bannerText.verticalOverflow = VerticalWrapMode.Overflow;
 
             hud.floatText = BuildFloatText(root);
