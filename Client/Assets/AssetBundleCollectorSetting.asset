@@ -90,7 +90,20 @@ MonoBehaviour:
         CollectorGUID: 29f0ef933c0869e41bac8417311d4bae
         CollectorType: 0
         AddressRuleName: AddressByFileName
-        PackRuleName: PackDirectory
+        PackRuleName: PackByAtlas
+        FilterRuleName: CollectAll
+        AssetTags: 
+        UserData: 
+    - GroupName: Atlases
+      GroupDesc: 
+      AssetTags: 
+      ActiveRuleName: EnableGroup
+      Collectors:
+      - CollectPath: Assets/Art/Atlases
+        CollectorGUID: 8106a9540d9a48a48ba74b3391831454
+        CollectorType: 0
+        AddressRuleName: AddressByFileName
+        PackRuleName: PackByAtlas
         FilterRuleName: CollectAll
         AssetTags: 
         UserData: 

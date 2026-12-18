@@ -131,8 +131,11 @@ namespace DiceTycoon.Client.Editor
             // 热更新 DLL 和清单一起变，放一个包
             AddCollector(AssetBundleCollectorSettingData.CreateGroup(package, "Code"), CodeDir, nameof(PackDirectory));
             AddCollector(AssetBundleCollectorSettingData.CreateGroup(package, "Config"), AssetPaths.GameDataDir, nameof(PackDirectory));
-            // 美术、音频按类别目录分包（同一图集的图在同一目录，避免图集贴图重复）
-            AddCollector(AssetBundleCollectorSettingData.CreateGroup(package, "GameRes"), AssetPaths.GameResDir, nameof(PackDirectory));
+            // 美术、音频：图集和图集里的图同包（见 PackByAtlas），其余按类别目录分包
+            AddCollector(AssetBundleCollectorSettingData.CreateGroup(package, "GameRes"), AssetPaths.GameResDir, nameof(PackByAtlas));
+            // 图集文件也显式收集，保证落进和它的图同一个包，不会被拆进别的包造成互相依赖
+            if (AssetDatabase.IsValidFolder(PackByAtlas.AtlasDir))
+                AddCollector(AssetBundleCollectorSettingData.CreateGroup(package, "Atlases"), PackByAtlas.AtlasDir, nameof(PackByAtlas));
 
             AssetBundleCollectorSettingData.SaveFile();
         }

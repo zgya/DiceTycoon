@@ -119,8 +119,9 @@ namespace DiceTycoon.Client.AssetLoading
             await UniTask.WaitUntil(() => handle.IsDone);
             if (handle.Status != EOperationStatus.Succeed)
                 throw new System.InvalidOperationException($"加载场景 {name} 失败：{handle.LastError}");
-            // 切场景后回收不再引用的资源包
-            _package.UnloadUnusedAssetsAsync();
+            // 切场景后回收不再引用的资源包；等它做完，避免卸载进行中又开始加载同一批资源
+            var unload = _package.UnloadUnusedAssetsAsync();
+            await UniTask.WaitUntil(() => unload.IsDone);
         }
 
         /// <summary>当前已加载的资源数（调试用）</summary>
