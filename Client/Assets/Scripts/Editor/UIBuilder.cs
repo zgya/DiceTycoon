@@ -363,8 +363,13 @@ namespace DiceTycoon.Client.Editor
             var slot = F.CreateRect("Player" + seat, parent);
             slot.sizeDelta = new Vector2(560, 180);
             var view = slot.gameObject.AddComponent<PlayerSlotView>();
-            var frame = F.CreateImage("MeFrame", slot, null, UITheme.Highlight);
-            Fill(frame, -6, -6, -6, -6);
+            // 自己：同一张面板图染成高亮色、只画边框，看起来是一道金边（不是整块黄底）
+            var frame = F.CreateImage("MeFrame", slot, ArtNames.Panel, UITheme.Highlight);
+            frame.pixelsPerUnitMultiplier = 1.5f;
+            frame.fillCenter = false;
+            frame.raycastTarget = false;
+            frame.GetComponent<ArtImage>().TintArt = true;
+            Fill(frame, -10, -10, -10, -10);
             frame.gameObject.SetActive(false);
             view.meFrame = frame.gameObject;
             Fill(Plate("Background", slot, ArtNames.Panel, UITheme.Paper, 1.5f));
@@ -515,8 +520,8 @@ namespace DiceTycoon.Client.Editor
             hud.bannerText = Ink("Text", banner.transform, "", 50, TextAnchor.MiddleCenter, FontStyle.Bold);
             // 彩带图的米色字底偏上（下面是两条折回的燕尾），九宫格上边 49、下边 116：
             // 220 高时字底大约在距顶 50–115 的位置，文字放在这一段的正中
-            // 中文字形在行框里偏下，再往上提一点
-            Fill(hud.bannerText, 150, 113, 150, 41);
+            // Fill 参数顺序是 左、上、右、下：字框距顶 41、距底 113，中心约在距顶 74（字底中心 82，中文字形偏下，再上提 8）
+            Fill(hud.bannerText, 150, 41, 150, 113);
             hud.bannerText.verticalOverflow = VerticalWrapMode.Overflow;
 
             hud.floatText = BuildFloatText(root);

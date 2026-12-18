@@ -107,12 +107,13 @@ namespace DiceTycoon.Client.UI
                 {
                     var def = App.Tables.TbCharacter.GetOrDefault(cid);
                     slot.charText.text = def != null ? def.Name : "?";
-                    slot.avatar.SetArt(ArtNames.Avatar(def?.AvatarArt), Placeholder.ColorFor(def?.AvatarArt));
+                    // 还没选角色时不显示头像（不要灰色方块）
+                    slot.avatar.SetArt(ArtNames.Avatar(def?.AvatarArt), def == null ? Color.clear : Placeholder.ColorFor(def.AvatarArt));
                 }
                 else
                 {
                     slot.charText.text = "选择中…";
-                    slot.avatar.SetArt(null, UITheme.Disabled);
+                    slot.avatar.SetArt(null, Color.clear);
                 }
             }
             noticeText.text = anyAi ? "人数不足，AI 已加入" : "";
