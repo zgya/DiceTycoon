@@ -30,6 +30,41 @@ namespace DiceTycoon.Client.Scenes
             App.EnsureInitialized();
         }
 
+        /// <summary>上次按返回键的时间：2 秒内再按一次退出</summary>
+        private float _lastBack = -10f;
+
+        private void Update()
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) OnBackKey();
+        }
+
+        /// <summary>Android 返回键（编辑器里是 Esc）：关设置 / 取消匹配；否则连按两次退出游戏</summary>
+        private void OnBackKey()
+        {
+            if (settingsPanel.IsVisible)
+            {
+                settingsPanel.Cancel();
+                return;
+            }
+            if (matchingPanel.IsVisible)
+            {
+                CancelMatchAsync().Forget();
+                return;
+            }
+            if (charSelectPanel.IsVisible)
+            {
+                toast.Show("正在选角，选好角色后就会开局");
+                return;
+            }
+            if (Time.unscaledTime - _lastBack < 2f)
+            {
+                Application.Quit();
+                return;
+            }
+            _lastBack = Time.unscaledTime;
+            toast.Show("再按一次退出游戏");
+        }
+
         private void Start()
         {
             lobbyPanel.LoginRequested = () => LoginAsync().Forget();

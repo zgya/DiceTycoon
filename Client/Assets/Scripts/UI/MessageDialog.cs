@@ -33,6 +33,13 @@ namespace DiceTycoon.Client.UI
             });
         }
 
+        /// <summary>Android 返回键：有第二个按钮（取消 / 继续）时按它，否则按确定</summary>
+        public void Back()
+        {
+            if (secondButton.gameObject.activeSelf) secondButton.onClick.Invoke();
+            else okButton.onClick.Invoke();
+        }
+
         public void Open(string title, string message, string ok = "确定", Action onOk = null, string second = null, Action onSecond = null)
         {
             titleText.text = title;

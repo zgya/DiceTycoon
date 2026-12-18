@@ -323,6 +323,12 @@ namespace DiceTycoon.Client.Audio
             if (_bgmCts == cts) _bgmCts = null;
         }
 
+        /// <summary>切到后台时暂停全部声音，回来后继续（提示词 ⑫）</summary>
+        private void OnApplicationPause(bool paused)
+        {
+            AudioListener.pause = paused;
+        }
+
         private void OnDestroy()
         {
             _bgmCts?.Cancel();

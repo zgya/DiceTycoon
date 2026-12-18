@@ -60,6 +60,9 @@ namespace DiceTycoon.Client.UI
         }
 
         /// <summary>倒计时：remain01 为剩余比例</summary>
+        /// <summary>只更新进度条（每帧调用，不分配内存）</summary>
+        public void SetCountdownFill(float remain01) => countdownFill.fillAmount = Mathf.Clamp01(remain01);
+
         public void SetCountdown(float remain01, long remainSec)
         {
             countdownFill.fillAmount = Mathf.Clamp01(remain01);

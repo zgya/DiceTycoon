@@ -66,6 +66,9 @@ namespace DiceTycoon.Client.UI
             titleText.text = options.Count > 0 ? "升级地产（每块每回合 1 级）" : "经营";
         }
 
+        /// <summary>只更新进度条（每帧调用，不分配内存）</summary>
+        public void SetCountdownFill(float remain01) => countdownFill.fillAmount = Mathf.Clamp01(remain01);
+
         public void SetCountdown(float remain01, long remainSec)
         {
             countdownFill.fillAmount = Mathf.Clamp01(remain01);

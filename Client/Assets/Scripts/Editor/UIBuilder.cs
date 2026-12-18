@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using DiceTycoon.Client.AssetLoading;
@@ -119,19 +120,48 @@ namespace DiceTycoon.Client.Editor
 
         private static GameObject Save(GameObject root, string name)
         {
+            RegisterFullScreen(root);
             var path = $"{PrefabDir}/{name}.prefab";
             var prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab;
         }
 
-        /// <summary>一个铺满全屏的根节点（不挂在 Canvas 下，存成 Prefab 后再放进场景）</summary>
+        /// <summary>一个铺满全屏的根节点（不挂在 Canvas 下，存成 Prefab 后再放进场景）；运行时由 SafeAreaFitter 缩进安全区</summary>
         private static RectTransform Root(string name)
         {
             var rt = F.CreateRect(name, null);
             F.Stretch(rt);
+            rt.gameObject.AddComponent<SafeAreaFitter>();
             return rt;
         }
+
+        /// <summary>名字是这些的全屏拉伸节点视为背景 / 遮罩：不受安全区限制，铺满整屏</summary>
+        private static readonly string[] FullScreenNames = { "Background", "Mask", "Dim" };
+
+        /// <summary>给根节点上的 SafeAreaFitter 登记全屏背景（自身和所有父节点都是零边距的全屏拉伸）</summary>
+        private static void RegisterFullScreen(GameObject root)
+        {
+            var fitter = root.GetComponent<SafeAreaFitter>();
+            if (fitter == null) return;
+            var list = new List<RectTransform>();
+            foreach (var rt in root.GetComponentsInChildren<RectTransform>(true))
+            {
+                if (rt.gameObject == root || !FullScreenNames.Contains(rt.name)) continue;
+                var ok = true;
+                for (var t = rt; t != null && t.gameObject != root; t = t.parent as RectTransform)
+                    if (!IsFullStretch(t))
+                    {
+                        ok = false;
+                        break;
+                    }
+                if (ok) list.Add(rt);
+            }
+            fitter.fullScreen = list.ToArray();
+        }
+
+        private static bool IsFullStretch(RectTransform t) =>
+            t.anchorMin == Vector2.zero && t.anchorMax == Vector2.one && t.offsetMin == Vector2.zero && t.offsetMax == Vector2.zero;
 
         private static RectTransform Fill(Graphic g, float l = 0, float t = 0, float r = 0, float b = 0) => F.Stretch(g.rectTransform, l, t, r, b);
 

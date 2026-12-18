@@ -78,21 +78,44 @@ namespace DiceTycoon.Client.UI
             _moodUntil[seat] = Time.unscaledTime + seconds;
         }
 
+        // 上次刷新时的输入：文字只在这些变化时重建，避免每帧拼字符串产生 GC（提示词 ⑫）
+        private ClientGame _shownModel;
+        private long _shownSeq = long.MinValue;
+        private int[] _shownAssets;
+        private int _shownBacklog = -1;
+        private readonly AvatarMood[] _shownMood = new AvatarMood[4];
+
+        /// <summary>
+        /// 每帧调用：倒计时圆环、现金滚动、头像表情每帧更新；其余文字只在场面（seq）或总资产变化时重建。
+        /// </summary>
         public void Refresh(ClientGame model, Tables tables, EventPlayer player, long serverNowMs, bool cashInstant)
         {
             var snap = model?.Snapshot;
             if (snap == null)
             {
-                roundText.text = "";
-                deckText.text = "";
-                infoText.text = "等待对局开始…";
-                foreach (var c in playerCards) c.gameObject.SetActive(false);
+                if (_shownSeq != -1)
+                {
+                    _shownSeq = -1;
+                    _shownModel = null;
+                    roundText.text = "";
+                    deckText.text = "";
+                    infoText.text = "等待对局开始…";
+                    foreach (var c in playerCards) c.gameObject.SetActive(false);
+                }
+                CountdownFraction = 0;
                 return;
             }
 
-            var map = tables.TbMap.GetOrDefault(snap.MapId);
-            roundText.text = snap.Phase == Phase.GameOver ? "对局结束" : $"第 {snap.Round}/{tables.TbConstant.MaxRounds} 轮 · {map?.Name}";
-            deckText.text = $"机会 {snap.ChanceDeckCount}　命运 {snap.FateDeckCount}";
+            var full = model != _shownModel || model.LastSeq != _shownSeq || Assets != _shownAssets;
+            if (full)
+            {
+                _shownModel = model;
+                _shownSeq = model.LastSeq;
+                _shownAssets = Assets;
+                var map = tables.TbMap.GetOrDefault(snap.MapId);
+                roundText.text = snap.Phase == Phase.GameOver ? "对局结束" : $"第 {snap.Round}/{tables.TbConstant.MaxRounds} 轮 · {map?.Name}";
+                deckText.text = $"机会 {snap.ChanceDeckCount}　命运 {snap.FateDeckCount}";
+            }
 
             var pending = snap.Pending;
             var turnMs = Mathf.Max(1, tables.TbConstant.TurnTimeoutSec) * 1000f;
@@ -101,36 +124,58 @@ namespace DiceTycoon.Client.UI
             for (var i = 0; i < playerCards.Length; i++)
             {
                 var card = playerCards[i];
-                var p = snap.Players.Find(x => x.Seat == i);
-                card.gameObject.SetActive(p != null);
+                var p = PlayerAt(snap, i);
+                if (card.gameObject.activeSelf != (p != null)) card.gameObject.SetActive(p != null);
                 if (p == null) continue;
-                card.Seat = p.Seat;
                 var character = tables.TbCharacter.GetOrDefault(p.CharacterId);
-                card.colorBar.color = GameColors.Seat(p.Seat);
-                card.avatar.SetArt(ArtNames.Avatar(character?.AvatarArt, MoodOf(p)), GameColors.Seat(p.Seat));
-                card.nameText.text = p.Nickname + (p.Seat == model.ViewerSeat ? "（我）" : "");
+                if (full)
+                {
+                    card.Seat = p.Seat;
+                    card.colorBar.color = GameColors.Seat(p.Seat);
+                    card.nameText.text = p.Nickname + (p.Seat == model.ViewerSeat ? "（我）" : "");
+                    if (Assets != null && p.Seat < Assets.Length) card.SetAssets(Assets[p.Seat]);
+                    card.handText.text = $"手牌 {p.HandCount}";
+                    card.aiBadge.SetActive(p.IsAI);
+                    card.hostedIcon.SetActive(p.Hosted && !p.IsAI);
+                    card.offlineIcon.SetActive(!p.Online && !p.IsAI);
+                    card.bankruptMask.SetActive(p.Bankrupt);
+                    card.rankText.text = p.Rank.HasValue ? $"第 {p.Rank} 名" : "";
+                    card.turnFrame.SetActive(snap.Phase != Phase.GameOver && p.Seat == snap.CurrentSeat && !p.Bankrupt);
+                    card.statusText.text = Status(p, character);
+                    card.SetBuffIcons(BuffIcons(tables, p.Buffs));
+                }
+                // 表情会按时间恢复：每帧比较，变了才换图
+                var mood = MoodOf(p);
+                if (full || mood != _shownMood[i])
+                {
+                    _shownMood[i] = mood;
+                    card.avatar.SetArt(ArtNames.Avatar(character?.AvatarArt, mood), GameColors.Seat(p.Seat));
+                }
                 card.SetCash(p.Cash, cashInstant);
-                if (Assets != null && p.Seat < Assets.Length) card.SetAssets(Assets[p.Seat]);
-                card.handText.text = $"手牌 {p.HandCount}";
-                card.aiBadge.SetActive(p.IsAI);
-                card.hostedIcon.SetActive(p.Hosted && !p.IsAI);
-                card.offlineIcon.SetActive(!p.Online && !p.IsAI);
-                card.bankruptMask.SetActive(p.Bankrupt);
-                card.rankText.text = p.Rank.HasValue ? $"第 {p.Rank} 名" : "";
-                var isTurn = snap.Phase != Phase.GameOver && p.Seat == snap.CurrentSeat && !p.Bankrupt;
-                card.turnFrame.SetActive(isTurn);
                 var ringOn = pending != null && pending.Seat == p.Seat && CountdownFraction > 0;
-                card.ring.gameObject.SetActive(ringOn);
+                if (card.ring.gameObject.activeSelf != ringOn) card.ring.gameObject.SetActive(ringOn);
                 if (ringOn)
                 {
                     card.ring.fillAmount = CountdownFraction;
                     card.ring.color = CountdownFraction > 0.33f ? UITheme.Highlight : UITheme.Danger;
                 }
-                card.statusText.text = Status(p, character);
-                card.SetBuffIcons(BuffIcons(tables, p.Buffs));
             }
 
-            speedText.text = player.Backlog > player.SpeedUpBacklog ? $"追赶中 ×{player.Speed:0.0}（{player.Backlog}）" : "";
+            var backlog = player.Backlog > player.SpeedUpBacklog ? player.Backlog : 0;
+            if (backlog != _shownBacklog)
+            {
+                _shownBacklog = backlog;
+                speedText.text = backlog > 0 ? $"追赶中 ×{player.Speed:0.0}（{backlog}）" : "";
+            }
+        }
+
+        /// <summary>按座位找玩家（不用 Find + lambda，避免每帧分配）</summary>
+        private static PlayerSnapshot PlayerAt(GameSnapshot snap, int seat)
+        {
+            var players = snap.Players;
+            for (var i = 0; i < players.Count; i++)
+                if (players[i].Seat == seat) return players[i];
+            return null;
         }
 
         private AvatarMood MoodOf(PlayerSnapshot p)

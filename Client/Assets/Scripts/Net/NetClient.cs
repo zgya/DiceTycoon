@@ -485,10 +485,33 @@ namespace DiceTycoon.Client.Net
                 SendHeartbeat();
         }
 
+        private double _pausedAt = -1;
+
+        /// <summary>
+        /// 切后台 / 回前台（提示词 ⑫）：后台期间系统可能冻结进程，服务器收不到心跳会判掉线并托管。
+        /// 回来时如果离开超过 ResumeReconnectAfter 秒，直接断开重连（重新登录 → ReconnectReq 拿最新场面）；
+        /// 时间较短就立刻发一次心跳，连接若已失效会尽快被发现。
+        /// </summary>
         private void OnApplicationPause(bool paused)
         {
-            // 切回前台时立刻发一次心跳：连接若已失效，会尽快被发现
-            if (!paused && _conn != null) SendHeartbeat();
+            if (paused)
+            {
+                _pausedAt = Now;
+                return;
+            }
+            var away = _pausedAt >= 0 ? Now - _pausedAt : 0;
+            _pausedAt = -1;
+            var conn = _conn;
+            if (conn == null || conn.Closed) return;
+            if (away >= Options.ResumeReconnectAfter && State == NetState.Online && !conn.Killing)
+            {
+                Debug.Log($"[Net] 在后台 {away:0} 秒，回来后重新连接");
+                conn.Killing = true;
+                conn.LastError = "从后台恢复";
+                try { conn.Socket.CancelConnection(); } catch (Exception) { }
+                return;
+            }
+            SendHeartbeat();
         }
 
         private void OnDestroy()

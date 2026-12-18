@@ -182,6 +182,7 @@ namespace DiceTycoon.Client.Scenes
 
         private void Update()
         {
+            if (Input.GetKeyDown(KeyCode.Escape)) OnBackKey();
             var model = App.Player.Presented;
             var now = App.Net.Clock.NowMs;
             hud.Refresh(model, App.Tables, App.Player, now, _cashInstant);
@@ -189,6 +190,44 @@ namespace DiceTycoon.Client.Scenes
             _ui.Update(model, App.Player, now);
             var over = _lost || (model?.IsOver ?? false);
             hud.backButton.gameObject.SetActive((over && !hud.result.IsVisible) || App.Net.State == NetState.Offline);
+        }
+
+        /// <summary>
+        /// Android 返回键（编辑器里是 Esc）：先关弹窗 / 退出选择模式；对局已结束或已断线时回大厅；
+        /// 对局进行中询问是否退出游戏（回大厅不会通知服务器，所以不提供；退出后服务器按掉线托管，2 分钟内重新打开会自动回到这局）。
+        /// </summary>
+        private void OnBackKey()
+        {
+            if (hud.dialog.IsVisible)
+            {
+                hud.dialog.Back();
+                return;
+            }
+            if (hud.cardReveal.DetailOpen)
+            {
+                hud.cardReveal.CloseDetail();
+                return;
+            }
+            if (hud.tileInfo.IsVisible)
+            {
+                hud.tileInfo.Hide();
+                return;
+            }
+            if (hud.playerInfo.IsVisible)
+            {
+                hud.playerInfo.Hide();
+                return;
+            }
+            if (_ui != null && _ui.TryCancelSelection()) return;
+            var over = _lost || (App.Player.Presented?.IsOver ?? false);
+            if (over || App.Net.State == NetState.Offline || !App.Session.Active)
+            {
+                BackToLobby();
+                return;
+            }
+            var hold = App.Tables.TbConstant.ReconnectHoldSec;
+            hud.dialog.Open("退出游戏？", $"对局还在进行。退出后由 AI 托管，{hold / 60} 分钟内重新打开游戏会自动回到这局。",
+                "退出游戏", Application.Quit, "继续游戏", null);
         }
 
         private void Rematch()

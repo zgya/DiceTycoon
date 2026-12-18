@@ -11,7 +11,7 @@ namespace DiceTycoon.Client.Presentation
     /// <summary>
     /// 棋盘上的粒子特效（提示词 ⑪，Architecture §7.7）：购买星星、升级光柱、破产灰烟。
     /// 粒子系统在代码里创建（不需要 Prefab），每种特效一个对象池：播完回收，不反复创建销毁。
-    /// 贴图用 fx_* 正式图（通过 AssetService 加载），没加载到时用圆形占位。
+    /// 贴图用 fx_* 正式图（通过 AssetService 加载，按精灵取图，兼容图集），没加载到时用圆形占位。
     /// 金币拖尾在界面层（CoinFlyLayer），因为 HUD 是 Screen Space Overlay 画布，粒子系统画不上去。
     /// 事件播放器跳过动画（Tween.Instant）时不放特效。
     /// </summary>
@@ -30,6 +30,8 @@ namespace DiceTycoon.Client.Presentation
         private readonly Dictionary<Kind, Stack<ParticleSystem>> _pools = new Dictionary<Kind, Stack<ParticleSystem>>();
         private readonly Dictionary<Kind, Material> _materials = new Dictionary<Kind, Material>();
         private readonly List<string> _loadedArt = new List<string>();
+        private readonly Dictionary<Kind, Sprite> _sprites = new Dictionary<Kind, Sprite>();
+        private readonly List<(Kind kind, ParticleSystem ps)> _all = new List<(Kind, ParticleSystem)>();
         private Material _baseMaterial;
 
         private void Awake()
@@ -61,6 +63,23 @@ namespace DiceTycoon.Client.Presentation
                 return;
             }
             _loadedArt.Add(art);
+            _sprites[kind] = sprite;
+            // 已经创建的粒子也换成正式图
+            foreach (var (k, ps) in _all)
+                if (k == kind && ps != null) ApplySprite(kind, ps);
+        }
+
+        /// <summary>
+        /// 粒子用 Sprite 模式取图：精灵在图集里时 sprite.texture 是整张图集，必须按精灵的 UV 取，不能直接当贴图用。
+        /// </summary>
+        private void ApplySprite(Kind kind, ParticleSystem ps)
+        {
+            if (!_sprites.TryGetValue(kind, out var sprite) || sprite == null) return;
+            var tsa = ps.textureSheetAnimation;
+            tsa.enabled = true;
+            tsa.mode = ParticleSystemAnimationMode.Sprites;
+            while (tsa.spriteCount > 0) tsa.RemoveSprite(0);
+            tsa.AddSprite(sprite);
             _materials[kind].mainTexture = sprite.texture;
         }
 
@@ -134,6 +153,8 @@ namespace DiceTycoon.Client.Presentation
             renderer.sortingOrder = SortingOrder;
             renderer.renderMode = ParticleSystemRenderMode.Billboard;
 
+            _all.Add((kind, ps));
+            ApplySprite(kind, ps);
             switch (kind)
             {
                 case Kind.BuyStars:

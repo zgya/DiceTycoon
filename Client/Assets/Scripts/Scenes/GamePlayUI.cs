@@ -86,7 +86,83 @@ namespace DiceTycoon.Client.Scenes
 
         // ================= 每帧刷新 =================
 
+        /// <summary>决定界面内容的全部输入；没变就不重建（每帧拼字符串、建集合会产生 GC，提示词 ⑫）</summary>
+        private struct Stamp
+        {
+            public ClientGame Model;
+            public long Seq;
+            public long LatestSeq;
+            public NetState Net;
+            public int Attempts;
+            public bool Resuming;
+            public bool Busy;
+            public long WaitSeq;
+            public Selection Sel;
+            public bool Locked;
+            public long Remain;
+            public bool CancelBusy;
+
+            public bool Same(in Stamp o) =>
+                Model == o.Model && Seq == o.Seq && LatestSeq == o.LatestSeq && Net == o.Net && Attempts == o.Attempts &&
+                Resuming == o.Resuming && Busy == o.Busy && WaitSeq == o.WaitSeq && Sel == o.Sel && Locked == o.Locked &&
+                Remain == o.Remain && CancelBusy == o.CancelBusy;
+        }
+
+        private Stamp _stamp;
+        private bool _hasStamp;
+
         public void Update(ClientGame model, EventPlayer player, long serverNowMs)
+        {
+            var latestGame = App.Session.Game;
+            if (_waitSeq >= 0 && (latestGame == null || latestGame.LastSeq > _waitSeq)) _waitSeq = -1;
+            var stamp = new Stamp
+            {
+                Model = model,
+                Seq = model?.LastSeq ?? -1,
+                LatestSeq = latestGame?.LastSeq ?? -1,
+                Net = App.Net.State,
+                Attempts = App.Net.ReconnectAttempts,
+                Resuming = App.Session.Resuming,
+                Busy = _busy,
+                WaitSeq = _waitSeq,
+                Sel = _sel,
+                Locked = player.InputLocked,
+                Remain = Remain(model?.Snapshot?.Pending, serverNowMs),
+                CancelBusy = _cancelHostingBusy,
+            };
+            if (!_hasStamp || !stamp.Same(_stamp))
+            {
+                _hasStamp = true;
+                _stamp = stamp;
+                FullRefresh(model, player, serverNowMs);
+            }
+            RefreshCountdownFills();
+        }
+
+        /// <summary>Android 返回键：在选择目标时退出选择模式；返回是否处理了</summary>
+        public bool TryCancelSelection()
+        {
+            if (_sel == null) return false;
+            ExitSelection();
+            return true;
+        }
+
+        /// <summary>倒计时进度条 / 圆环：每帧更新（不分配内存）</summary>
+        private void RefreshCountdownFills()
+        {
+            var f = _hud.CountdownFraction;
+            var a = _hud.actions;
+            if (a.rollButton.gameObject.activeInHierarchy)
+            {
+                a.rollRing.fillAmount = f;
+                a.rollRing.color = f > 0.33f ? UITheme.Highlight : UITheme.Danger;
+            }
+            if (_hud.buyPanel.IsVisible) _hud.buyPanel.SetCountdownFill(f);
+            if (_hud.upgradePanel.IsVisible) _hud.upgradePanel.SetCountdownFill(f);
+        }
+
+        /// <summary>重建界面内容：只在 Stamp 变化时调用（场面、网络、选择、剩余秒数…）</summary>
+        private void FullRefresh(ClientGame model, EventPlayer player, long serverNowMs)
         {
             _lookup.Bind(model);
             var snap = model?.Snapshot;

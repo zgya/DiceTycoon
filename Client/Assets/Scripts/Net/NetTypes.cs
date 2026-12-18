@@ -57,6 +57,8 @@ namespace DiceTycoon.Client.Net
         public float BackoffBase = 0.5f;
         /// <summary>重连退避：最长等待（秒）</summary>
         public float BackoffMax = 10f;
+        /// <summary>切到后台超过这么久再回来，直接断开重连（拿最新场面），不等心跳超时（秒）</summary>
+        public float ResumeReconnectAfter = 8f;
     }
 
     /// <summary>指数退避：base × 2^attempt，封顶 max，再乘 0.8~1.2 的抖动避免大量客户端同时重连</summary>

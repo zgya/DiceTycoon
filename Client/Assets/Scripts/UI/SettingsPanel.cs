@@ -56,7 +56,8 @@ namespace DiceTycoon.Client.UI
             if (sfxSlider != null) sfxSlider.SetValueWithoutNotify(_sfxBefore);
         }
 
-        private void Cancel()
+        /// <summary>取消：恢复打开时的音量并关闭（也用于 Android 返回键）</summary>
+        public void Cancel()
         {
             App.Audio.BgmVolume = _bgmBefore;
             App.Audio.SfxVolume = _sfxBefore;

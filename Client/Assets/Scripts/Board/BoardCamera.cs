@@ -31,6 +31,7 @@ namespace DiceTycoon.Client.Board
         private float _lastPinchDistance;
         private Vector2 _pressScreen;
         private bool _tapCandidate;
+        private float _fittedAspect;
 
         /// <summary>点击棋盘（按下到抬起移动很小、不在 UI 上、不是双指）：参数是世界坐标</summary>
         public event System.Action<Vector3> Tapped;
@@ -44,9 +45,7 @@ namespace DiceTycoon.Client.Board
         {
             _bounds = bounds;
             var cam = Camera;
-            var sizeForHeight = bounds.extents.y * 1.1f;
-            var sizeForWidth = bounds.extents.x * 1.1f / Mathf.Max(0.1f, cam.aspect);
-            maxSize = Mathf.Max(sizeForHeight, sizeForWidth);
+            UpdateMaxSize();
             cam.orthographicSize = maxSize;
             SetPosition(bounds.center);
             _follow = null;
@@ -80,11 +79,28 @@ namespace DiceTycoon.Client.Board
             _manualUntil = 0;
         }
 
+        /// <summary>“看全图”时的镜头大小：整个棋盘放得下（随屏幕宽高比变化）</summary>
+        private void UpdateMaxSize()
+        {
+            var cam = Camera;
+            _fittedAspect = cam.aspect;
+            var sizeForHeight = _bounds.extents.y * 1.1f;
+            var sizeForWidth = _bounds.extents.x * 1.1f / Mathf.Max(0.1f, cam.aspect);
+            maxSize = Mathf.Max(sizeForHeight, sizeForWidth);
+        }
+
         private void LateUpdate()
         {
+            var cam = Camera;
+            // 分辨率 / 宽高比变了（分屏、折叠屏展开、编辑器切换 Game 视图比例）：重新计算全图大小
+            if (!Mathf.Approximately(cam.aspect, _fittedAspect))
+            {
+                UpdateMaxSize();
+                if (cam.orthographicSize > maxSize) cam.orthographicSize = maxSize;
+            }
+
             HandleInput();
 
-            var cam = Camera;
             if (Time.unscaledTime >= _manualUntil)
             {
                 Vector3? target = _follow != null ? _follow.position : _focus;

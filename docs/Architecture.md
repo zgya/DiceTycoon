@@ -415,6 +415,14 @@ public interface IPlayerAgent {
 - **VfxService**（Game 场景运行时创建）：购买星星、升级光柱、破产灰烟，粒子系统在代码里创建，每种一个对象池；贴图是 `fx_*` 正式图，材质复制项目默认的精灵材质（URP 2D）。金币拖尾在 `CoinFlyLayer`：HUD 是 Screen Space Overlay，粒子画不上去，用池化的 Image 实现。
 - **PawnAnimator**（Pawn.prefab）：待机呼吸（三个棋子错开相位）、开心蹦两下、惊讶一跳、沮丧压扁歪头；由 `PresentationContext.Mood` 和头像表情同时触发，移动开始时打断。全部用项目的 `Tween`（受 EventPlayer 加速 / 跳过控制），没有引入 DOTween；棋子是单张立绘，不需要 2D Animation 绑骨。
 
+### 7.8 手机适配与打包（提示词 ⑫）
+- **安全区**：每个界面 Prefab 的根节点挂 `SafeAreaFitter`（Tools/Build UI 自动添加），按 `Screen.safeArea` 缩进，避开横屏左右两侧的刘海 / 挖孔；名为 `Background` / `Mask` / `Dim` 的全屏节点登记为 `fullScreen`，反向撑开铺满整屏。Player Settings 打开 `renderOutsideSafeArea`。编辑器里用 Device Simulator 预览。
+- **屏幕比例**：`CanvasScaler` 用 `Expand`（参考 1920×1080）：长屏横向变宽、平板纵向变高，画布永远不小于 1920×1080，按锚点排布的界面不会挤压重叠。棋盘镜头在宽高比变化时重算“全图”大小。
+- **切后台**：`AudioService` 暂停全部声音；`NetClient` 记录离开时长，超过 `ResumeReconnectAfter`（8 秒）回来时直接断开重连（重新登录 → `ReconnectReq` 拿快照），较短则立即发心跳。服务器侧照常按心跳超时判掉线、托管、保留席位 120 秒。
+- **Android 返回键**（`KeyCode.Escape`）：大厅——关设置 / 取消匹配，否则 2 秒内连按两次退出；对局——依次关弹窗、卡牌详情、格子 / 玩家详情、选择模式，都没有时询问“退出游戏？”（回大厅只是客户端行为、服务器不知道，所以对局中不提供；退出后按掉线处理，重新打开自动回到这局）；结算后或已断线回大厅。
+- **性能**：精灵按类别打进 Sprite Atlas V2（ArtSync 生成，`Assets/Art/Atlases`），Android 用 ASTC 6x6 / 8x8；音频导入见 §7.7。HUD 和操作界面每帧只更新倒计时与现金滚动，其余文字在场面 seq / 网络 / 选择状态 / 剩余秒数变化时才重建（`GameHud.Refresh`、`GamePlayUI.Stamp`），避免每帧 GC。粒子取图走 Sprite 模式（精灵在图集里时 `sprite.texture` 是整张图集）。
+- **打包**：`BuildScript.BuildAndroidDev`（全局命名空间）设置 Player Settings（包名 `com.dicetycoon.client`、IL2CPP、ARM64、最低 API 24、强制网络权限、只允许横屏、ASTC），重新生成 ConfigBundle 后打开发版 APK 到 `Client/Builds/Android/`。真机测试清单见 `docs/真机测试清单.md`。
+
 ---
 
 ## 8. 时序图：一个完整回合
