@@ -24,7 +24,7 @@ namespace DiceTycoon.Client.Tests
     public sealed class EventPlayerTests
     {
         private static Tables _tables;
-        private static Tables Tables => _tables ?? (_tables = ConfigBundle.LoadFromResources());
+        private static Tables Tables => _tables ?? (_tables = ConfigBundle.LoadInEditor());
 
         private sealed class LocalGame
         {

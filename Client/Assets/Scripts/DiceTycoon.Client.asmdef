@@ -5,7 +5,9 @@
         "DiceTycoon.Shared",
         "UniTask",
         "endel.nativewebsocket",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "DiceTycoon.Launcher",
+        "YooAsset"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

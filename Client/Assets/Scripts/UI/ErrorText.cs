@@ -17,7 +17,7 @@ namespace DiceTycoon.Client.UI
             switch (code)
             {
                 case ErrorCode.Ok: return "成功";
-                case ErrorCode.VersionMismatch: return "客户端版本过旧，请更新";
+                case ErrorCode.VersionMismatch: return "版本和服务器不一致：请重启游戏完成更新，或安装最新安装包";
                 case ErrorCode.TokenInvalid: return "登录已失效，请重新登录";
                 case ErrorCode.NotLoggedIn: return "尚未登录";
                 case ErrorCode.RateLimited: return "操作太频繁，请稍后再试";

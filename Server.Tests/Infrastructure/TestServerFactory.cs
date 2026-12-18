@@ -36,11 +36,15 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
     /// <summary>额外替换服务</summary>
     public Action<IServiceCollection>? ExtraServices { get; init; }
 
+    /// <summary>热更新文件目录（Server:HotUpdateRoot）；不设置时用服务器默认值</summary>
+    public string? HotUpdateRoot { get; init; }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
         builder.UseSetting("Server:EnableDebugApi", "true");
         builder.UseSetting("ConnectionStrings:Db", $"Data Source={_dbPath}");
+        if (HotUpdateRoot != null) builder.UseSetting("Server:HotUpdateRoot", HotUpdateRoot);
         // 排查问题时设置环境变量 DT_TEST_LOG=日志文件路径，输出 Debug 级别的服务器日志
         var logFile = Environment.GetEnvironmentVariable("DT_TEST_LOG");
         builder.UseSetting("Server:LogFile", logFile ?? "");
@@ -77,7 +81,7 @@ public sealed class TestServerFactory : WebApplicationFactory<Program>
     public async Task<(TestClient Client, LoginResp Login)> LoginAsync(string deviceId, string? nickname = null)
     {
         var client = await ConnectAsync();
-        var resp = await client.RequestAsync<LoginReq, LoginResp>(new() { DeviceId = deviceId, ClientVersion = "test", Nickname = nickname ?? deviceId });
+        var resp = await client.RequestAsync<LoginReq, LoginResp>(new() { DeviceId = deviceId, ClientVersion = "test", ProtocolVersion = ProtocolInfo.Version, Nickname = nickname ?? deviceId });
         Assert.Equal(ErrorCode.Ok, resp.Error);
         return (client, resp);
     }

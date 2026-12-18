@@ -152,6 +152,13 @@ public sealed class ConnectionHandler(
             session.Send(new LoginResp { Error = ErrorCode.Unknown }, reqId);
             return;
         }
+        // 协议版本不一致（客户端没热更新，或服务器还没部署）：拒绝登录，客户端提示更新
+        if (req.ProtocolVersion != ProtocolInfo.Version)
+        {
+            log.LogInformation("协议版本不一致：客户端 {Client}，服务器 {Server}", req.ProtocolVersion, ProtocolInfo.Version);
+            session.Send(new LoginResp { Error = ErrorCode.VersionMismatch }, reqId);
+            return;
+        }
         var result = await auth.AuthenticateAsync(req, ct);
         if (result.Error != ErrorCode.Ok)
         {

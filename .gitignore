@@ -65,3 +65,15 @@ Thumbs.db
 
 # Simulator 输出
 /sim_out/
+
+# ===== 热更新（docs/HotUpdate.md）=====
+# HybridCLR 本地 il2cpp、编译出的 DLL；YooAsset 打包输出；都可以重新生成
+/Client/HybridCLRData/
+/Client/Bundles/
+/Client/Assets/HybridCLR/Generate/
+/Client/Assets/HybridCLR/Generate.meta
+/Client/Assets/StreamingAssets/yoo/
+/Client/Assets/StreamingAssets/yoo.meta
+/Client/Assets/HotUpdate/Code/*
+# 服务器提供下载的热更新文件（tools/publish-hotupdate.ps1 写入）
+/Server/hotupdate/

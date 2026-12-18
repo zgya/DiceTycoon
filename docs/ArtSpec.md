@@ -15,7 +15,7 @@
 | `Art/export/<类别>/` | 流水线输出：透明 PNG、已裁边、已缩放；另有 `manifest.json`（导入参数）、`report.md`（问题报告）、`client_report.md`（客户端缺图报告） |
 | `Art/prompts/` | 提示词 |
 | `Art/nineslice.json` | 九宫格边框（流水线给初值，Sprite Editor 调好后回写） |
-| `Client/Assets/Resources/GameRes/<类别>/` | Unity 同步目标（Tools/Art/Sync Art 写入，不手改）；`AssetService` 按名字从这里加载 |
+| `Client/Assets/GameRes/<类别>/` | Unity 同步目标（Tools/Art/Sync Art 写入，不手改）；`AssetService` 按名字从这里加载 |
 | `Client/Assets/Art/Atlases/` | 图集 `atlas_*.spriteatlasv2`（同步时按清单重建成员） |
 
 ## 2. 资源规格

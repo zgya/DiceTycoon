@@ -327,7 +327,7 @@ public interface IPlayerAgent {
 ## 7. 客户端要点
 - `Net`：连接、指数退避重连、心跳与时钟偏移、主线程派发、请求-响应按 `ReqId` 匹配、断线后自动走重连协议。
 - `EventPlayer`：按 seq 入队，发现缺号时请求重连补发；逐个交给 `IEventPresenter`（返回 UniTask）；播放期间锁定输入；积压事件超过阈值时加速；收到快照时清空队列，直接重建场面。
-- `AssetService`：按资源名加载 Sprite/AudioClip，接口按以后替换为 YooAsset 设计。
+- `AssetService`：按资源名加载 Sprite/AudioClip/场景，YooAsset 实现（热更新见 docs/HotUpdate.md）。
 - 客户端**不运行规则**，只读取配表数据用于显示（地名、价格、租金表）。
 
 ### 7.1 工程结构（Client/Assets）
@@ -336,14 +336,15 @@ public interface IPlayerAgent {
 | `Scripts/`（程序集 `DiceTycoon.Client`） | `Core/`（App 服务定位、AppSettings、ConfigBundle）、`Net/`（NetClient）、`Services/`（MatchService、GameSession）、`Presentation/`（EventPlayer、Tween、事件表现）、`Board/`（棋盘、棋子、镜头）、`AssetLoading/`、`UI/`、`Scenes/` |
 | `Scripts/Editor/`（`DiceTycoon.Client.Editor`） | `UIBuilder`：菜单 **Tools/Build UI** |
 | `Tests/PlayMode/` | 联网 PlayMode 测试（需要本机服务器） |
-| `Prefabs/UI/`、`Prefabs/Board/`（Tile、Pawn）、`Scenes/`、`Resources/ConfigBundle.asset` | **由 Tools/Build UI 生成**，不要手改；改布局就改 `UIBuilder` 再重新生成 |
+| `Prefabs/UI/`、`Prefabs/Board/`（Tile、Pawn）、`Scenes/`、`GameData/ConfigBundle.asset` | **由 Tools/Build UI 生成**，不要手改；改布局就改 `UIBuilder` 再重新生成 |
 
 第三方：UniTask 2.5.11、NativeWebSocket（upm 分支，固定提交）走 `Packages/manifest.json` 的 git 地址；MessagePack 走 NuGetForUnity；DOTween 需手动从 Asset Store 导入（提示词⑧开始用，目前代码不依赖它）。
 
 ### 7.2 启动与场景
-- `Boot` → `App.EnsureInitialized()`（加载配表、创建常驻 `App` 物体上的 `NetClient`、`MatchService`、`GameSession`）→ `Lobby` → `Game`。
-- 直接运行 Lobby/Game 场景也会按需初始化。
-- 配表 `.bytes` 在 Shared 包里，包内资源只有被引用才会打包，所以由 `Resources/ConfigBundle` 统一引用。
+- `Launch`（AOT 启动器：检查并下载热更新、加载热更新 DLL，见 docs/HotUpdate.md）→ `Boot` → `App.EnsureInitialized()`（加载配表、创建常驻 `App` 物体上的 `NetClient`、`MatchService`、`GameSession`）→ `Lobby` → `Game`。
+- Build Settings 只有 `Launch`；Boot/Lobby/Game 在 YooAsset 资源包里，切场景统一用 `App.LoadSceneAsync`。
+- 直接运行 Lobby/Game 场景也会按需初始化（此时资源改由 `EditorAssetService` 从 AssetDatabase 加载）。
+- 配表 `.bytes` 在 Shared 包里，包内资源只有被引用才会打包，所以由 `GameData/ConfigBundle` 统一引用（它在热更新资源包里）。
 - Canvas：Screen Space Overlay，CanvasScaler 参考分辨率 1920×1080，按宽度匹配（match = 0）。
 
 ### 7.3 Net（`NetClient`）
@@ -359,10 +360,8 @@ public interface IPlayerAgent {
 - `GameSession` 跨场景缓存对局事件。正在等 `ReconnectResp` 时收到的推送直接丢弃：它们已经包含在响应里，因为房间是串行处理的。
 
 ### 7.4 AssetService 与占位图
-- 资源名就是地址，规则见 CLAUDE.md 规则 9。`IAssetService` 提供异步加载和引用计数释放，以后用 YooAsset 实现同一接口。
-- 现阶段的查找顺序：
-  1. `Resources/AssetCatalog`（直接引用）
-  2. `Resources/GameRes/<类别>/<资源名>`（例如 `GameRes/ui/ui_common_button_01.png`，导入类型设为 Sprite）
+- 资源名就是地址，规则见 CLAUDE.md 规则 9。`IAssetService` 提供异步加载、引用计数释放和场景加载。
+- 实现：`YooAssetService`（YooAsset 按文件名寻址）。资源放在 `Assets/GameRes/<类别>/<资源名>`，例如 `GameRes/ui/ui_common_button_01.png`，导入类型设为 Sprite。没有经过启动器时（编辑器直接运行其他场景、PlayMode 测试），用 `EditorAssetService`（AssetDatabase，寻址规则相同）。
 - 生成的所有图片都挂 `ArtImage`（资源名 + 纯色占位）。找不到资源就保持纯色；放入同名正式图后自动替换，不用改 Prefab。
 - 文字暂用内置 `LegacyRuntime.ttf`（动态字体，中文走系统字体回退），以后整体换成 TextMeshPro 加中文字体资源。
 - 世界空间的图片（格子、棋子、棋盘底图）挂 `ArtSprite`，机制与 `ArtImage` 相同。占位形状（菱形、圆、方块）在运行时生成；正式图按宽度对齐占位尺寸。
@@ -411,7 +410,7 @@ public interface IPlayerAgent {
   - `事件类名.场合`（`PlayerMovedEvent.Hop`、`TurnStartedEvent.Mine`、`MonopolyChangedEvent.Gained`）：由表现层 `PresentationContext.Sfx` 触发；
   - `Ui.Tap`（`UiClickSound`，UIFactory 创建的按钮都带）、`Ui.Tick`（轮到自己时倒计时最后 5 秒）、`Ui.Error`；`Bgm.Lobby` / `Bgm.Game` / `Bgm.Win` / `Bgm.Lose`（对局 BGM 优先用 `TbMap.bgm`）。
   - 表里没有的触发键直接静音，所以加音效、换音效只改表；`ConfigTableTests` 检查触发键对应真实事件、资源名合规。
-- **音频资源**：`tools/audio_gen.py` 用 Python 标准库合成（可复现），输出到 `Resources/GameRes/sfx|bgm/<资源名>.wav`；换成外部音频时覆盖同名文件即可。导入参数由 `AudioImportSettings` 设置（BGM 流式 + Vorbis，音效加载时解压 + ADPCM，都转单声道）。
+- **音频资源**：`tools/audio_gen.py` 用 Python 标准库合成（可复现），输出到 `GameRes/sfx|bgm/<资源名>.wav`；换成外部音频时覆盖同名文件即可。导入参数由 `AudioImportSettings` 设置（BGM 流式 + Vorbis，音效加载时解压 + ADPCM，都转单声道）。
 - **VfxService**（Game 场景运行时创建）：购买星星、升级光柱、破产灰烟，粒子系统在代码里创建，每种一个对象池；贴图是 `fx_*` 正式图，材质复制项目默认的精灵材质（URP 2D）。金币拖尾在 `CoinFlyLayer`：HUD 是 Screen Space Overlay，粒子画不上去，用池化的 Image 实现。
 - **PawnAnimator**（Pawn.prefab）：待机呼吸（三个棋子错开相位）、开心蹦两下、惊讶一跳、沮丧压扁歪头；由 `PresentationContext.Mood` 和头像表情同时触发，移动开始时打断。全部用项目的 `Tween`（受 EventPlayer 加速 / 跳过控制），没有引入 DOTween；棋子是单张立绘，不需要 2D Animation 绑骨。
 

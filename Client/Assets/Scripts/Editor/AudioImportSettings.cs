@@ -4,7 +4,7 @@ using UnityEngine;
 namespace DiceTycoon.Client.Editor
 {
     /// <summary>
-    /// 音频导入参数（提示词 ⑪）：Resources/GameRes/bgm 下的 BGM 流式播放、Vorbis 压缩；
+    /// 音频导入参数（提示词 ⑪）：GameRes/bgm 下的 BGM 流式播放、Vorbis 压缩；
     /// sfx 下的音效加载时解压、ADPCM 压缩（播放零延迟、CPU 开销小）。都转单声道，减小包体。
     /// 只在首次导入或重新导入时生效；改了这里要对音频右键 Reimport。
     /// </summary>

@@ -60,9 +60,24 @@ public class LoginTests
         await using var f = new TestServerFactory();
         await using var c = await f.ConnectAsync();
 
-        var resp = await c.RequestAsync<LoginReq, LoginResp>(new() { DeviceId = " ", ClientVersion = "test" });
+        var resp = await c.RequestAsync<LoginReq, LoginResp>(new() { DeviceId = " ", ClientVersion = "test", ProtocolVersion = ProtocolInfo.Version });
 
         Assert.Equal(ErrorCode.TokenInvalid, resp.Error);
+        var err = await c.RequestAsync<MatchStartReq, ErrorPush>(new() { MapId = 1 });
+        Assert.Equal(ErrorCode.NotLoggedIn, err.Error);
+    }
+
+    [Theory]
+    [InlineData(0)] // 旧客户端没有这个字段
+    [InlineData(ProtocolInfo.Version + 1)]
+    public async Task ProtocolVersionMismatch_IsRejected(int version)
+    {
+        await using var f = new TestServerFactory();
+        await using var c = await f.ConnectAsync();
+
+        var resp = await c.RequestAsync<LoginReq, LoginResp>(new() { DeviceId = "device-a", ClientVersion = "test", ProtocolVersion = version });
+
+        Assert.Equal(ErrorCode.VersionMismatch, resp.Error);
         var err = await c.RequestAsync<MatchStartReq, ErrorPush>(new() { MapId = 1 });
         Assert.Equal(ErrorCode.NotLoggedIn, err.Error);
     }

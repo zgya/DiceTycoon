@@ -9,9 +9,10 @@ using Object = UnityEngine.Object;
 namespace DiceTycoon.Client.AssetLoading
 {
     /// <summary>
-    /// 按资源名加载美术/音频资源的唯一入口（CLAUDE.md 规则 9）。
-    /// 资源名即地址：<类别>_<主题>_<名称>_<编号>，例如 tile_snowtown_bakery_01。
-    /// 接口按 YooAsset 设计：异步加载 + 引用计数释放；以后换成 YooAssetService 实现同一接口即可，调用方不变。
+    /// 按资源名加载资源的唯一入口（CLAUDE.md 规则 9）。
+    /// 资源名即地址：<类别>_<主题>_<名称>_<编号>，例如 tile_snowtown_bakery_01（YooAsset 按文件名寻址）。
+    /// 真机和从 Launch 场景启动时是 YooAssetService；编辑器里直接运行 Lobby/Game 场景或跑 PlayMode 测试时，
+    /// 启动器没有初始化 YooAsset，退回 EditorAssetService（AssetDatabase）。
     /// </summary>
     public interface IAssetService
     {
@@ -23,6 +24,12 @@ namespace DiceTycoon.Client.AssetLoading
 
         /// <summary>释放一次加载（引用计数归零后卸载）</summary>
         void Release(string name);
+
+        /// <summary>同步加载启动必需的资源（例如 ConfigBundle），常驻、不释放；不存在时返回 null</summary>
+        T LoadPersistent<T>(string name) where T : Object;
+
+        /// <summary>切换场景（Boot / Lobby / Game 都在资源包里）</summary>
+        UniTask LoadSceneAsync(string name);
     }
 
     /// <summary>资源命名规则</summary>
@@ -38,98 +45,6 @@ namespace DiceTycoon.Client.AssetLoading
             var i = name.IndexOf('_');
             return i > 0 ? name.Substring(0, i) : "misc";
         }
-    }
-
-    /// <summary>
-    /// 现阶段的实现：先查 AssetCatalog（直接引用的资源），再查 Resources/GameRes/<类别>/<资源名>。
-    /// 换正式图只需把同名图片放进对应目录（导入类型设为 Sprite），代码和 Prefab 都不用改。
-    /// </summary>
-    public sealed class ResourcesAssetService : IAssetService
-    {
-        public const string ResourcesRoot = "GameRes";
-
-        private sealed class Entry
-        {
-            public Object Asset;
-            public int Refs;
-        }
-
-        private readonly Dictionary<string, Entry> _loaded = new Dictionary<string, Entry>();
-        private readonly HashSet<string> _missing = new HashSet<string>();
-        private readonly Dictionary<string, Object> _catalog = new Dictionary<string, Object>();
-
-        public ResourcesAssetService(AssetCatalog catalog = null)
-        {
-            catalog = catalog != null ? catalog : Resources.Load<AssetCatalog>(AssetCatalog.ResourcePath);
-            if (catalog == null) return;
-            foreach (var e in catalog.Entries)
-                if (e.Asset != null && !string.IsNullOrEmpty(e.Name)) _catalog[e.Name] = e.Asset;
-        }
-
-        public static string ResourcePathOf(string name) => $"{ResourcesRoot}/{AssetNames.Category(name)}/{name}";
-
-        public UniTask<Sprite> LoadSpriteAsync(string name, CancellationToken ct = default) => LoadAsync<Sprite>(name, ct);
-
-        public UniTask<AudioClip> LoadAudioAsync(string name, CancellationToken ct = default) => LoadAsync<AudioClip>(name, ct);
-
-        private async UniTask<T> LoadAsync<T>(string name, CancellationToken ct) where T : Object
-        {
-            if (string.IsNullOrEmpty(name) || _missing.Contains(name)) return null;
-            if (!AssetNames.IsValid(name)) Debug.LogWarning($"[Asset] 资源名不符合命名规则：{name}");
-
-            if (_loaded.TryGetValue(name, out var entry))
-            {
-                entry.Refs++;
-                return entry.Asset as T;
-            }
-
-            if (_catalog.TryGetValue(name, out var direct))
-            {
-                var asset = Convert<T>(direct);
-                if (asset != null)
-                {
-                    _loaded[name] = new Entry { Asset = asset, Refs = 1 };
-                    return asset;
-                }
-            }
-
-            var request = Resources.LoadAsync<T>(ResourcePathOf(name));
-            await request.WithCancellation(ct);
-            // 等待期间可能已被另一次调用加载
-            if (_loaded.TryGetValue(name, out entry))
-            {
-                entry.Refs++;
-                return entry.Asset as T;
-            }
-            var loaded = request.asset as T;
-            if (loaded == null)
-            {
-                if (_missing.Add(name)) Debug.Log($"[Asset] 未找到 {typeof(T).Name} {name}，使用占位");
-                return null;
-            }
-            _loaded[name] = new Entry { Asset = loaded, Refs = 1 };
-            return loaded;
-        }
-
-        private static T Convert<T>(Object asset) where T : Object
-        {
-            if (asset is T t) return t;
-            // 目录里放的是贴图时，取同名 Sprite 不方便，这里直接生成一个
-            if (typeof(T) == typeof(Sprite) && asset is Texture2D tex)
-                return Sprite.Create(tex, new Rect(0, 0, tex.width, tex.height), new Vector2(0.5f, 0.5f)) as T;
-            return null;
-        }
-
-        public void Release(string name)
-        {
-            if (string.IsNullOrEmpty(name) || !_loaded.TryGetValue(name, out var entry)) return;
-            if (--entry.Refs > 0) return;
-            _loaded.Remove(name);
-            // Sprite/AudioClip 依赖的贴图会在 Resources.UnloadUnusedAssets 时回收；这里不逐个卸载
-        }
-
-        /// <summary>当前已加载的资源数（调试用）</summary>
-        public int LoadedCount => _loaded.Count;
     }
 
     /// <summary>纯色占位：同一资源名总是同一种颜色，方便辨认</summary>

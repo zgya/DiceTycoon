@@ -25,7 +25,6 @@ namespace DiceTycoon.Client.Editor
         private const string PrefabDir = "Assets/Prefabs/UI";
         private const string BoardPrefabDir = "Assets/Prefabs/Board";
         private const string SceneDir = "Assets/Scenes";
-        private const string ResourcesDir = "Assets/Resources";
 
         [MenuItem("Tools/Build UI", priority = 0)]
         public static void BuildAll()
@@ -48,7 +47,7 @@ namespace DiceTycoon.Client.Editor
                 ConfigurePlayerSettings();
                 AssetDatabase.SaveAssets();
                 EditorSceneManager.OpenScene($"{SceneDir}/{SceneNames.Boot}.unity");
-                Debug.Log("[Build UI] 完成：Prefab 在 " + PrefabDir + "，场景 Boot/Lobby/Game 已加入 Build Settings");
+                Debug.Log("[Build UI] 完成：Prefab 在 " + PrefabDir + "，场景 Boot/Lobby/Game 在资源包里，Build Settings 只有 Launch");
             }
             finally
             {
@@ -71,8 +70,8 @@ namespace DiceTycoon.Client.Editor
                 Debug.LogWarning("[Build UI] 运行中不能生成 ConfigBundle，请先停止 Play");
                 return;
             }
-            EnsureFolder(ResourcesDir);
-            var path = $"{ResourcesDir}/{ConfigBundle.ResourcePath}.asset";
+            EnsureFolder(AssetPaths.GameDataDir);
+            var path = ConfigBundle.AssetPath;
             var bundle = AssetDatabase.LoadAssetAtPath<ConfigBundle>(path);
             if (bundle == null)
             {
@@ -1072,9 +1071,8 @@ namespace DiceTycoon.Client.Editor
                 SaveScene(scene, SceneNames.Game);
             }
 
-            EditorBuildSettings.scenes = new[] { SceneNames.Boot, SceneNames.Lobby, SceneNames.Game }
-                .Select(n => new EditorBuildSettingsScene($"{SceneDir}/{n}.unity", true))
-                .ToArray();
+            // 这三个场景都在热更新资源包里；Build Settings 只放 Launch 场景（HotUpdateBuilder）
+            HotUpdateBuilder.Setup();
         }
 
         private static (Scene scene, Canvas canvas) NewUIScene()

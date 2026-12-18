@@ -11,7 +11,9 @@ using UnityEngine;
 /// 命令行打包（提示词 ⑫）。类放在全局命名空间，命令行才能写成 BuildScript.BuildAndroidDev：
 ///   Unity.exe -batchmode -quit -projectPath Client -buildTarget Android -executeMethod BuildScript.BuildAndroidDev -logFile build.log
 /// 输出：Client/Builds/Android/DiceTycoon-dev-&lt;版本&gt;.apk（不进 git）。
-/// 构建前会重新生成 ConfigBundle，保证包里的配表是最新的；Prefab 和场景请先用 Tools/Build UI 生成并提交。
+/// 构建前会执行 HotUpdateBuilder.PrepareFullBuild（HybridCLR Generate/All、打资源包、保存 AOT 快照），
+/// 所以第一次打包前要先装好 HybridCLR（菜单 HybridCLR/Installer...）。Prefab 和场景请先用 Tools/Build UI 生成并提交。
+/// 只改了热更新程序集或资源时不用打整包：用 Tools/HotUpdate/Build Hot Update（docs/HotUpdate.md）。
 /// 环境变量：DT_BUILD_NUMBER 设置 versionCode（默认保持不变）；DT_PROFILER=1 时连接 Profiler。
 /// 成功退出码 0，失败 1。
 /// </summary>
@@ -48,8 +50,17 @@ public static class BuildScript
         }
 
         ConfigurePlayer();
-        // 包里的配表必须和 Shared/Data 一致
-        UIBuilder.BuildConfigBundle();
+        // 热更新：HybridCLR 生成、打资源包（配表、场景、DLL）并复制进 StreamingAssets（docs/HotUpdate.md）
+        try
+        {
+            HotUpdateBuilder.PrepareFullBuild(BuildTarget.Android);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogException(ex);
+            Debug.LogError("[Build] 热更新准备失败：" + ex.Message);
+            return false;
+        }
         AssetDatabase.SaveAssets();
 
         var scenes = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path).ToArray();

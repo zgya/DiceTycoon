@@ -9,7 +9,7 @@ Art/source/<类别>/*.png   即梦原图（中灰背景）
 Art/export/<类别>/*.png   透明 PNG + manifest.json + report.md
         │  Unity 菜单 Tools/Art/Sync Art   复制、导入参数、图集、缺图报告
         ▼
-Client/Assets/Resources/GameRes/<类别>/*.png   运行时 ArtImage / ArtSprite 按名字加载
+Client/Assets/GameRes/<类别>/*.png   运行时 ArtImage / ArtSprite 按名字加载
 ```
 
 ## 1. 安装（只需一次）

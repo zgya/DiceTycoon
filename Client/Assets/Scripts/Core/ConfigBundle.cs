@@ -8,13 +8,16 @@ namespace DiceTycoon.Client.Core
 {
     /// <summary>
     /// 配表数据的引用清单。配表 .bytes 在 Shared 包里（Packages/com.dicetycoon.shared/Data），
-    /// 包内资源只有被引用才会打进包体，所以用这个放在 Resources 下的资源统一引用。
+    /// 包内资源只有被引用才会打进包体，所以用这个资源统一引用。它在 Assets/GameData/ConfigBundle.asset，
+    /// 跟着热更新资源包走（改配表后热更新即可生效）。
     /// 由菜单 Tools/Build UI（或 Tools/Rebuild Config Bundle）生成，不要手改。
     /// </summary>
     [CreateAssetMenu(menuName = "DiceTycoon/Config Bundle", fileName = "ConfigBundle")]
     public sealed class ConfigBundle : ScriptableObject
     {
-        public const string ResourcePath = "ConfigBundle";
+        /// <summary>资源名（YooAsset 地址）</summary>
+        public const string AssetName = "ConfigBundle";
+        public const string AssetPath = AssetLoading.AssetPaths.GameDataDir + "/" + AssetName + ".asset";
         public const string SharedDataFolder = "Packages/com.dicetycoon.shared/Data";
 
         [SerializeField] private TextAsset[] tables = Array.Empty<TextAsset>();
@@ -37,13 +40,24 @@ namespace DiceTycoon.Client.Core
             });
         }
 
-        /// <summary>从 Resources 加载配表</summary>
-        public static Tables LoadFromResources()
+        /// <summary>通过资源服务加载配表</summary>
+        public static Tables LoadFrom(AssetLoading.IAssetService assets)
         {
-            var bundle = Resources.Load<ConfigBundle>(ResourcePath);
+            var bundle = assets.LoadPersistent<ConfigBundle>(AssetName);
             if (bundle == null)
-                throw new InvalidOperationException("找不到 Resources/ConfigBundle，请执行菜单 Tools/Build UI");
+                throw new InvalidOperationException($"找不到 {AssetPath}，请执行菜单 Tools/Build UI");
             return bundle.Load();
         }
+
+#if UNITY_EDITOR
+        /// <summary>编辑器工具和 PlayMode 测试用：直接从工程里读</summary>
+        public static Tables LoadInEditor()
+        {
+            var bundle = UnityEditor.AssetDatabase.LoadAssetAtPath<ConfigBundle>(AssetPath);
+            if (bundle == null)
+                throw new InvalidOperationException($"找不到 {AssetPath}，请执行菜单 Tools/Build UI");
+            return bundle.Load();
+        }
+#endif
     }
 }

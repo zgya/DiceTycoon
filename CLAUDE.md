@@ -26,7 +26,7 @@
 6. **Luban 生成的代码禁止手改**：改 `Tables/Defines/*.xml` 或 `Tables/Datas/*.xlsx`，然后运行 `Tables/gen.bat`。
 7. **消息定义在 `Shared/Protocol`**，新消息必须在 `ProtocolSerializer` 登记；`UnionTag` 和 `Key` 编号只能追加，不能修改。
 8. **中文注释**；提交信息用中文。
-9. **美术资源命名**：`<类别>_<主题>_<名称>_<编号>`，例如 `tile_snowtown_bakery_01`、`char_maimai_portrait_01`；**只能通过 AssetService 加载**（以后换成 YooAsset）。
+9. **美术资源命名**：`<类别>_<主题>_<名称>_<编号>`，例如 `tile_snowtown_bakery_01`、`char_maimai_portrait_01`；**只能通过 AssetService（`App.Assets`，YooAsset 实现）加载**。
 
 ## 技术细节
 - **MessagePack v4**：类型标 `[MessagePackObject]`，成员标 `[Key(n)]`；多态用 `[UnionTag(typeof(X), n)]`（netstandard 不支持泛型特性写法）。序列化统一用 `ProtocolSerializer.Options`（`DefaultAot`，兼容 IL2CPP）。源码生成器会在编译期检查错误。
@@ -54,7 +54,8 @@ Tables\gen.bat                 :: Excel → Shared/Config + Shared/Data
 dotnet run --project Simulator
 ```
 Unity：打开 `Client/`；Shared 以本地包 `com.dicetycoon.shared` 引用（`Client/Packages/manifest.json` 中的 `file:../../Shared`）；MessagePack 通过 NuGetForUnity 安装（`Client/Assets/packages.config`）。UniTask、NativeWebSocket 用 manifest 里的 git 地址；DOTween 从 Asset Store 手动导入。
-- **客户端 UI**：Prefab、场景（Boot/Lobby/Game）、`Resources/ConfigBundle.asset` 都由菜单 **Tools/Build UI**（`Assets/Scripts/Editor/UIBuilder.cs`）生成，不要手改。改了配表要重新生成 ConfigBundle（Tools/Rebuild Config Bundle）。全局服务通过 `App.*` 访问。结构见 Architecture §7。**MonoBehaviour / ScriptableObject 必须一个类一个文件，且文件名与类名相同**，否则存进 Prefab 或场景时组件会丢失。
-- **音频**：`python tools/audio_gen.py` 合成全部音效和 BGM 到 `Client/Assets/Resources/GameRes/sfx|bgm/`（只用标准库，可复现）；事件和音效的对应关系在 `Tables/Datas/sound.xlsx`（TbSound），加音效只改表。详见 Architecture §7.7。
+- **客户端 UI**：Prefab、场景（Boot/Lobby/Game）、`GameData/ConfigBundle.asset` 都由菜单 **Tools/Build UI**（`Assets/Scripts/Editor/UIBuilder.cs`）生成，不要手改。改了配表要重新生成 ConfigBundle（Tools/Rebuild Config Bundle）。全局服务通过 `App.*` 访问。结构见 Architecture §7。**MonoBehaviour / ScriptableObject 必须一个类一个文件，且文件名与类名相同**，否则存进 Prefab 或场景时组件会丢失。
+- **音频**：`python tools/audio_gen.py` 合成全部音效和 BGM 到 `Client/Assets/GameRes/sfx|bgm/`（只用标准库，可复现）；事件和音效的对应关系在 `Tables/Datas/sound.xlsx`（TbSound），加音效只改表。详见 Architecture §7.7。
 - **打 Android 包**：先关闭 Unity 编辑器，`"D:\Unity\editor\2022.3.62f3c1\Editor\Unity.exe" -batchmode -quit -projectPath Client -buildTarget Android -executeMethod BuildScript.BuildAndroidDev -logFile build.log`，APK 在 `Client/Builds/Android/`（不进 git）。真机测试按 `docs/真机测试清单.md`。界面 Prefab 根节点自带 `SafeAreaFitter`，全屏背景节点要命名为 Background / Mask / Dim 才会铺满刘海区域（Architecture §7.8）。
+- **热更新**（详见 `docs/HotUpdate.md`）：HybridCLR + YooAsset。`DiceTycoon.Launcher`（`Client/Assets/Launcher`）是 AOT 启动器，**改它必须打整包并提高 bundleVersion**；Shared 和 Client 是热更新程序集。Build Settings 只有 `Launch` 场景；挂热更新脚本的场景、Prefab、ScriptableObject **不能放进 `Resources/` 或 Build Settings**，美术音频放 `Assets/GameRes/<类别>/`。改了客户端会用到的 Shared 内容（协议、事件、ClientGame、配表结构）要把 `ProtocolInfo.Version` +1。出热更新：Tools/HotUpdate/Build Hot Update → `tools\publish-hotupdate.ps1`；服务器在 `/hotupdate/` 提供文件（`Server:HotUpdateRoot`，默认 `Server\hotupdate\`，不进 git）。
 - **客户端 PlayMode 测试**：先运行 `run-server.bat`，再到 Test Runner → PlayMode 运行（服务器地址可用环境变量 `DT_TEST_SERVER` 指定）。

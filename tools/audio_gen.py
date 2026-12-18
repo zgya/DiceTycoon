@@ -3,7 +3,7 @@
 程序合成的音效与 BGM（提示词 ⑪）。只用 Python 标准库，结果可复现（固定随机种子）。
 
 用法：python tools/audio_gen.py [输出目录] [名字过滤...]
-默认输出到 Client/Assets/Resources/GameRes/（sfx_* → sfx/，bgm_* → bgm/），文件名即资源名（见 CLAUDE.md 命名规则）。
+默认输出到 Client/Assets/GameRes/（sfx_* → sfx/，bgm_* → bgm/），文件名即资源名（见 CLAUDE.md 命名规则）。
 这些是占位级别的正式音频：以后换成 AI 生成或外包的音频时，直接覆盖同名文件即可，代码和配表都不用改。
 事件与音效的对应关系在配表 Tables/Datas/sound.xlsx。
 """
@@ -725,7 +725,7 @@ ALL = {
 
 def main():
     here = os.path.dirname(os.path.abspath(__file__))
-    out_root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'Client', 'Assets', 'Resources', 'GameRes')
+    out_root = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'Client', 'Assets', 'GameRes')
     filters = sys.argv[2:]
     for name, fn in ALL.items():
         if filters and not any(f in name for f in filters):

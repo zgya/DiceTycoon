@@ -49,6 +49,25 @@ var app = builder.Build();
 using (var db = app.Services.GetRequiredService<IDbContextFactory<ServerDb>>().CreateDbContext())
     db.Database.EnsureCreated();
 
+// 热更新文件（docs/HotUpdate.md）：tools/publish-hotupdate.ps1 把 YooAsset 的产物传到这个目录，
+// 客户端从 http://<服务器>/hotupdate/<平台>/DefaultPackage/ 下载。目录不存在时只是 404，不影响游戏服务。
+var hotUpdateRoot = Path.GetFullPath(app.Configuration["Server:HotUpdateRoot"] ?? "hotupdate", app.Environment.ContentRootPath);
+Directory.CreateDirectory(hotUpdateRoot);
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(hotUpdateRoot),
+    RequestPath = "/hotupdate",
+    ServeUnknownFileTypes = true, // .bundle / .version / .hash / .bytes
+    DefaultContentType = "application/octet-stream",
+    OnPrepareResponse = c =>
+    {
+        // 版本文件每次都要拿最新的；其他文件名带哈希，可以长期缓存
+        c.Context.Response.Headers.CacheControl = c.File.Name.EndsWith(".version", StringComparison.OrdinalIgnoreCase)
+            ? "no-cache, no-store"
+            : "public, max-age=31536000, immutable";
+    },
+});
+
 app.UseWebSockets();
 
 app.Map("/ws", async (HttpContext ctx, ConnectionHandler handler) =>

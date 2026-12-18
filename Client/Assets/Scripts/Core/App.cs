@@ -8,7 +8,6 @@ using DiceTycoon.Client.Services;
 using DiceTycoon.Config;
 using DiceTycoon.Shared.Protocol;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 
 namespace DiceTycoon.Client.Core
 {
@@ -47,8 +46,8 @@ namespace DiceTycoon.Client.Core
             Screen.sleepTimeout = SleepTimeout.NeverSleep;
 
             Settings = new AppSettings();
-            Tables = ConfigBundle.LoadFromResources();
-            Assets = new ResourcesAssetService();
+            Assets = CreateAssetService();
+            Tables = ConfigBundle.LoadFrom(Assets);
 
             var root = new GameObject("App");
             Object.DontDestroyOnLoad(root);
@@ -75,15 +74,41 @@ namespace DiceTycoon.Client.Core
             var req = new LoginReq
             {
                 DeviceId = Settings.DeviceId,
-                ClientVersion = Application.version,
+                ClientVersion = ClientVersion,
+                ProtocolVersion = ProtocolInfo.Version,
                 Nickname = string.IsNullOrEmpty(Settings.Nickname) ? null : Settings.Nickname,
             };
             return Net.ConnectAsync(Settings.ServerUrl, req, ct);
         }
 
+        /// <summary>安装包版本 + 资源版本，例如 0.1.0+20261218-153000（只用于日志和排查）</summary>
+        public static string ClientVersion
+        {
+            get
+            {
+                var res = YooAssetService.ReadyPackage?.GetPackageVersion();
+                return string.IsNullOrEmpty(res) ? Application.version : $"{Application.version}+{res}";
+            }
+        }
+
+        /// <summary>场景都在资源包里，统一由资源服务加载</summary>
         public static UniTask LoadSceneAsync(string scene)
         {
-            return SceneManager.LoadSceneAsync(scene).ToUniTask();
+            EnsureInitialized();
+            return Assets.LoadSceneAsync(scene);
+        }
+
+        /// <summary>正常从 Launch 场景启动时用启动器初始化好的 YooAsset；编辑器里直接运行其他场景时退回 AssetDatabase</summary>
+        private static IAssetService CreateAssetService()
+        {
+            var package = YooAssetService.ReadyPackage;
+            if (package != null) return new YooAssetService(package);
+#if UNITY_EDITOR
+            Debug.Log("[App] 没有经过 Launch 场景，资源改从 AssetDatabase 加载");
+            return new EditorAssetService();
+#else
+            throw new System.InvalidOperationException("资源包未初始化：必须从 Launch 场景启动");
+#endif
         }
 
         /// <summary>关闭“进入运行模式时不重新加载域”时，静态状态需要手动清掉</summary>

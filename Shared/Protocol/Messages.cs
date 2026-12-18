@@ -35,6 +35,11 @@ namespace DiceTycoon.Shared.Protocol
         [Key(1)] public string ClientVersion { get; set; }
         /// <summary>可选：首次登录时的昵称</summary>
         [Key(2)] public string Nickname { get; set; }
+        /// <summary>
+        /// 协议版本，必须等于 <see cref="ProtocolInfo.Version"/>，否则服务器返回 VersionMismatch。
+        /// 不给默认值：旧客户端没有这个字段时反序列化为 0，会被拒绝。
+        /// </summary>
+        [Key(3)] public int ProtocolVersion { get; set; }
     }
 
     [MessagePackObject]

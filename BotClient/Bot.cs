@@ -49,7 +49,7 @@ public sealed class Bot(int index, BotOptions options, Tables tables, IPlayerAge
     private async Task<BotConnection> ConnectAndLoginAsync(Action<LoginResp>? onLogin = null)
     {
         var conn = await BotConnection.ConnectAsync(options.ServerUri, CancellationToken.None);
-        var login = await conn.RequestAsync<LoginReq, LoginResp>(new LoginReq { DeviceId = DeviceId, ClientVersion = "bot", Nickname = $"机器人{index}" }, Stall);
+        var login = await conn.RequestAsync<LoginReq, LoginResp>(new LoginReq { DeviceId = DeviceId, ClientVersion = "bot", ProtocolVersion = ProtocolInfo.Version, Nickname = $"机器人{index}" }, Stall);
         if (login.Error != ErrorCode.Ok) throw new InvalidOperationException("登录失败：" + login.Error);
         _playerId = login.PlayerId;
         onLogin?.Invoke(login);

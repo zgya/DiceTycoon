@@ -17,14 +17,14 @@ using UnityEngine.U2D;
 namespace DiceTycoon.Client.Editor
 {
     /// <summary>
-    /// 美术同步（提示词 ⑨ 第 2 步）：Art/export → Assets/Resources/GameRes/&lt;类别&gt;/。
+    /// 美术同步（提示词 ⑨ 第 2 步）：Art/export → Assets/GameRes/&lt;类别&gt;/。
     /// 导入参数来自 tools/art_pipeline.py 输出的 Art/export/manifest.json，九宫格边框来自 Art/nineslice.json。
     /// 资源按名字放进 GameRes 后，ArtImage / ArtSprite 运行时就会按名字加载正式图替换纯色占位（见 AssetService），
     /// Prefab 和代码都不用改。GameRes 下的图片由本脚本写入，不要手改（九宫格边框例外：Sprite Editor 调好后用“回写九宫格”）。
     /// </summary>
     public static class ArtSync
     {
-        private const string GameResDir = "Assets/Resources/" + ResourcesAssetService.ResourcesRoot;
+        private const string GameResDir = AssetPaths.GameResDir;
         private const string AtlasDir = "Assets/Art/Atlases";
         private const string Menu = "Tools/Art/";
 
@@ -336,7 +336,7 @@ namespace DiceTycoon.Client.Editor
             DiceTycoon.Config.Tables tables;
             try
             {
-                tables = ConfigBundle.LoadFromResources();
+                tables = ConfigBundle.LoadInEditor();
             }
             catch (Exception ex)
             {
