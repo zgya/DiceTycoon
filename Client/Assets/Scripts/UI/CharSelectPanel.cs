@@ -14,6 +14,9 @@ namespace DiceTycoon.Client.UI
     public sealed class CharSelectPanel : UIPanel
     {
         public Text countdownText;
+        /// <summary>倒计时圆章（数字叠在上面）；选角结束后隐藏，换成“即将开始”图</summary>
+        public GameObject countdownBadge;
+        public GameObject startingImage;
         public Text hintText;
         public Text noticeText;
         public RectTransform charList;
@@ -71,7 +74,9 @@ namespace DiceTycoon.Client.UI
 
             // 倒计时
             var remain = Mathf.CeilToInt(m.CharSelectRemainingSeconds);
-            countdownText.text = done ? "即将开始" : (m.CharSelect == null ? "" : remain.ToString());
+            countdownText.text = done || m.CharSelect == null ? "" : remain.ToString();
+            if (countdownBadge != null) countdownBadge.SetActive(!done && m.CharSelect != null);
+            if (startingImage != null) startingImage.SetActive(done);
             hintText.text = done ? "选角结束，正在进入对局…" : mine != 0 ? "已选定，等待其他玩家" : "请选择角色（超时将随机分配）";
 
             // 角色：被别人选的置灰；自己选的高亮

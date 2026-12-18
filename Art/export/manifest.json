@@ -1367,6 +1367,45 @@
    "nineslice": false
   },
   {
+   "name": "ui_charselect_starting_01",
+   "path": "ui/ui_charselect_starting_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_charselect_title_01",
+   "path": "ui/ui_charselect_title_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
+   "name": "ui_common_badge_01",
+   "path": "ui/ui_common_badge_01.png",
+   "ppu": 100,
+   "pivot": [
+    0.5,
+    0.5
+   ],
+   "atlas": "ui",
+   "compress": "astc6",
+   "maxSize": 2048,
+   "nineslice": false
+  },
+  {
    "name": "ui_common_banner_01",
    "path": "ui/ui_common_banner_01.png",
    "ppu": 100,

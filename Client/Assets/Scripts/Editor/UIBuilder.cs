@@ -277,13 +277,30 @@ namespace DiceTycoon.Client.Editor
             var root = Root("CharSelectPanel");
             var panel = root.gameObject.AddComponent<CharSelectPanel>();
             Fill(F.CreateImage("Background", root, "ui_charselect_bg_01", UITheme.Background));
-            At(F.CreateText("Title", root, "选择角色", 56, UITheme.Text, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -24, 800, 80);
-            panel.countdownText = At(F.CreateText("Countdown", root, "10", UITheme.FontTitle, UITheme.Highlight, TextAnchor.MiddleCenter, FontStyle.Bold), F.TopRight, -50, -20, 260, 130);
-            panel.hintText = At(F.CreateText("Hint", root, "请选择角色", 30, UITheme.TextDim), F.Top, 0, -106, 1200, 46);
-            panel.noticeText = At(F.CreateText("Notice", root, "", 28, UITheme.AiBadge, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -152, 1200, 42);
+            // 标题、“即将开始”是美术字图（ui_charselect_title_01 / ui_charselect_starting_01），比程序字体精致
+            var title = At(F.CreateImage("Title", root, "ui_charselect_title_01", Color.clear), F.Top, 0, -6, 450, 160);
+            title.preserveAspect = true;
+            title.raycastTarget = false;
+            // 倒计时：圆章底板 + 数字；选角结束后换成“即将开始”
+            var badge = At(F.CreateImage("CountdownBadge", root, "ui_common_badge_01", Color.clear), F.TopRight, -48, -20, 150, 150);
+            badge.preserveAspect = true;
+            badge.raycastTarget = false;
+            panel.countdownBadge = badge.gameObject;
+            panel.countdownText = Ink("Countdown", badge.transform, "10", 72, TextAnchor.MiddleCenter, FontStyle.Bold);
+            Fill(panel.countdownText, 0, 8, 0, 0);
+            var starting = At(F.CreateImage("Starting", root, "ui_charselect_starting_01", Color.clear), F.TopRight, -30, -36, 340, 110);
+            starting.preserveAspect = true;
+            starting.raycastTarget = false;
+            starting.gameObject.SetActive(false);
+            panel.startingImage = starting.gameObject;
+            // 提示垫在深棕色提示条上；AI 补位提示在提示条下面
+            var hintBar = At(Plate("HintBar", root, "ui_common_toast_01", UITheme.PanelDark, 2f), F.Top, 0, -170, 820, 56);
+            panel.hintText = F.CreateText("Hint", hintBar.transform, "请选择角色", 28, UITheme.Text);
+            Fill(panel.hintText, 30, 0, 30, 0);
+            panel.noticeText = At(F.CreateText("Notice", root, "", 26, UITheme.AiBadge, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -228, 1200, 34);
 
             var list = F.CreateRect("CharList", root);
-            F.Place(list, F.Top, new Vector2(0, -210), new Vector2(1800, 560));
+            F.Place(list, F.Top, new Vector2(0, -266), new Vector2(1800, 560));
             F.AddGrid(list.gameObject, new Vector2(340, 500), new Vector2(30, 30), 5);
             panel.charList = list;
             panel.charTemplate = BuildCharItem(list);
