@@ -1,0 +1,9 @@
+MessagePack.dll
+SerializerFoundation.dll
+System.Core.dll
+System.Runtime.CompilerServices.Unsafe.dll
+System.dll
+UniTask.dll
+UnityEngine.CoreModule.dll
+YooAsset.dll
+mscorlib.dll

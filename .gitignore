@@ -77,3 +77,7 @@ Thumbs.db
 /Client/Assets/HotUpdate/Code/*
 # 服务器提供下载的热更新文件（tools/publish-hotupdate.ps1 写入）
 /Server/hotupdate/
+# 部署目标（服务器地址），每台电脑自己配置，见 docs/Deploy.md
+/tools/deploy.local.json
+# dotnet 输出和部署打包的临时文件（上面第 33 行的注释把 /artifacts/ 吞进去了，这里补上）
+/artifacts/

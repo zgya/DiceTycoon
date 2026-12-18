@@ -3,6 +3,8 @@
 代码用 HybridCLR 热更新，资源（场景、Prefab、配表、美术、音频，以及热更新 DLL 本身）用 YooAsset 打包下载。
 热更新文件由游戏服务器在 `/hotupdate/` 下提供，一台服务器就够了。
 
+> 日常操作步骤（改完代码怎么发布、新电脑怎么准备）见 [UpdateGuide.md](UpdateGuide.md)；本文讲原理和约定。
+
 ## 1. 结构
 
 | 部分 | 位置 | 能否热更新 |
@@ -70,16 +72,20 @@
 2. 把 DLL 拷到 `Assets/HotUpdate/Code`；
 3. 打资源包，并复制进 StreamingAssets；
 4. 把内置资源版本写进 `LauncherConfig`；
-5. 把 AOT 快照存到 `Client/Builds/Android/aot-<bundleVersion>/`。
+5. 把 AOT 快照（裁剪后的 AOT DLL 和补充元数据列表 `patched-aot.txt`）存到 `Client/HotUpdateBase/Android/<bundleVersion>/`。
 
 最后才出 APK。整包自带全部资源，装好后不联网也能玩。
 
-> AOT 快照是之后出热更新包的依据，不进 git，**不要删**。要在另一台电脑上出热更新包，需要把它连同对应的 APK 一起拷过去。
+> AOT 快照是之后出热更新包的唯一依据，**打完整包要提交进 git**，这样任何电脑都能出这个版本的热更新包。还有玩家在用的版本，快照不要删。
 
 整包也会在 `Client/Bundles/Android/` 生成对应的资源版本。如果服务器上还没有这个安装包版本的热更新目录，就发布一次（§5 第 2 步）。否则新装的玩家检查更新会失败，只能离线进入。
 
 ## 5. 出热更新并发布
-1. Unity 菜单 **Tools/HotUpdate/Build Hot Update (Android)**（或命令行，先关闭编辑器）：
+1. 推荐用脚本（关闭编辑器后执行，加 `-Publish` 会直接发布到云服务器，见 [UpdateGuide.md](UpdateGuide.md)）：
+   ```bat
+   powershell -ExecutionPolicy Bypass -File tools\build-hotupdate.ps1
+   ```
+   也可以用 Unity 菜单 **Tools/HotUpdate/Build Hot Update (Android)**，或者直接调用命令行：
    ```bat
    "D:\Unity\editor\2022.3.62f3c1\Editor\Unity.exe" -batchmode -quit -projectPath Client -buildTarget Android -executeMethod DiceTycoon.Client.Editor.HotUpdateBuilder.BuildHotUpdateBatch -logFile hotupdate.log
    ```
@@ -88,8 +94,8 @@
    ```bat
    :: 本机服务器（run-server.bat）：写到 Server\hotupdate\
    powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1
-   :: 云服务器（ssh 免密），RemoteRoot 是服务器上 Server:HotUpdateRoot 指向的目录
-   powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1 -SshHost ubuntu@<IP> -RemoteRoot /srv/dicetycoon/hotupdate
+   :: 云服务器（地址读 tools\deploy.local.json，见 docs/Deploy.md）
+   powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1 -Cloud
    ```
    脚本先传资源文件，最后传 `DefaultPackage.version`。客户端看到新版本号时，对应的文件一定已经在服务器上了。
 3. 如果这次改了 Shared 或配表：**发布后立刻部署服务器**。在两步之间登录的玩家会收到“版本不一致”，重启游戏就好。

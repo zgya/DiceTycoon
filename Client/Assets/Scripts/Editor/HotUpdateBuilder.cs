@@ -54,9 +54,15 @@ namespace DiceTycoon.Client.Editor
 
         private static string ProjectDir => Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
 
-        /// <summary>整包时保存的 AOT 裁剪后 DLL：之后出热更新包时用来检查热更新代码有没有用到安装包里不存在的东西</summary>
-        private static string AotSnapshotDir(BuildTarget target) =>
-            Path.Combine(ProjectDir, "Builds", target.ToString(), $"aot-{PlayerSettings.bundleVersion}");
+        /// <summary>
+        /// 安装包的 AOT 快照：Client/HotUpdateBase/&lt;平台&gt;/&lt;bundleVersion&gt;/（**进 git**）。
+        /// 整包时保存裁剪后的 AOT DLL 和补充元数据列表；之后出热更新包只依赖它，所以换电脑也能出热更新包。
+        /// </summary>
+        public static string AotSnapshotDir(BuildTarget target) =>
+            Path.Combine(ProjectDir, "HotUpdateBase", target.ToString(), PlayerSettings.bundleVersion);
+
+        /// <summary>快照里的补充元数据程序集列表（每行一个 DLL 文件名）</summary>
+        private const string PatchedListFile = "patched-aot.txt";
 
         // ================= 配置 =================
 
@@ -65,7 +71,8 @@ namespace DiceTycoon.Client.Editor
         {
             ConfigureHybridCLR();
             ConfigureCollector();
-            BuildLaunchScene();
+            // 每次打包都会调用 Setup：场景已存在就不重建，避免 Launch.unity 无意义的改动
+            if (!File.Exists(Path.Combine(ProjectDir, LaunchScenePath))) BuildLaunchScene();
             EnsureLauncherConfig();
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(LaunchScenePath, true) };
             AssetDatabase.SaveAssets();
@@ -138,6 +145,7 @@ namespace DiceTycoon.Client.Editor
         }
 
         /// <summary>Launch 场景：只有一个相机和挂 Launcher 的物体，界面由 LauncherView 用代码创建</summary>
+        [MenuItem(Menu + "Rebuild Launch Scene", priority = 301)]
         public static void BuildLaunchScene()
         {
             var current = EditorSceneManager.GetActiveScene().path;
@@ -178,7 +186,14 @@ namespace DiceTycoon.Client.Editor
 
             // 生成桥接函数、link.xml、AOT 泛型引用，并得到裁剪后的 AOT DLL
             PrebuildCommand.GenerateAll();
-            CopyCode(target);
+
+            // 保存这次安装包的 AOT 快照（DLL + 补充元数据列表），之后出热更新包都基于它
+            var snapshot = AotSnapshotDir(target);
+            if (Directory.Exists(snapshot)) Directory.Delete(snapshot, true);
+            CopyDirectory(HybridSettingsUtil.GetAssembliesPostIl2CppStripDir(target), snapshot);
+            var patched = GeneratedPatchedAotAssemblies().ToList();
+            File.WriteAllLines(Path.Combine(snapshot, PatchedListFile), patched);
+            CopyCode(target, snapshot, patched);
 
             var version = NewPackageVersion();
             BuildBundles(target, version, copyToStreamingAssets: true);
@@ -188,12 +203,8 @@ namespace DiceTycoon.Client.Editor
             EditorUtility.SetDirty(config);
             AssetDatabase.SaveAssets();
 
-            // 保存这次安装包的 AOT DLL，之后出热更新包时用来检查兼容性
-            var snapshot = AotSnapshotDir(target);
-            if (Directory.Exists(snapshot)) Directory.Delete(snapshot, true);
-            CopyDirectory(HybridSettingsUtil.GetAssembliesPostIl2CppStripDir(target), snapshot);
             WriteLatest(target, version);
-            Debug.Log($"[HotUpdate] 整包资源版本 {version}，AOT 快照 {snapshot}");
+            Debug.Log($"[HotUpdate] 整包资源版本 {version}，AOT 快照 {snapshot}（记得提交进 git）");
         }
 
         // ================= 热更新包 =================
@@ -240,15 +251,17 @@ namespace DiceTycoon.Client.Editor
         {
             EnsureHybridCLRInstalled();
             var snapshot = AotSnapshotDir(target);
-            if (!Directory.Exists(snapshot))
+            var patchedFile = Path.Combine(snapshot, PatchedListFile);
+            if (!File.Exists(patchedFile))
                 throw new BuildFailedException(
-                    $"没有安装包版本 {PlayerSettings.bundleVersion} 的 AOT 快照（{snapshot}）。先用 BuildScript 打一次整包，热更新只能基于已发布的安装包。");
+                    $"没有安装包版本 {PlayerSettings.bundleVersion} 的 AOT 快照（{snapshot}）。" +
+                    "先 git pull 拿到打整包时提交的快照；如果这个版本还没打过整包，先打整包。热更新只能基于已发布的安装包。");
 
             Setup();
             UIBuilder.BuildConfigBundle();
             CompileDllCommand.CompileDll(target, EditorUserBuildSettings.development);
             CheckAccessMissingMetadata(target, snapshot);
-            CopyCode(target, snapshot);
+            CopyCode(target, snapshot, File.ReadAllLines(patchedFile).Where(l => l.Trim().Length > 0));
 
             var version = NewPackageVersion();
             BuildBundles(target, version, copyToStreamingAssets: false);
@@ -271,11 +284,8 @@ namespace DiceTycoon.Client.Editor
 
         // ================= 公共步骤 =================
 
-        /// <summary>
-        /// 把热更新 DLL 和补充元数据用的 AOT DLL 拷到 CodeDir（*.dll.bytes），并写清单。
-        /// aotDir 为空时用 HybridCLR 刚生成的裁剪 DLL（整包），否则用安装包的快照（热更新包）。
-        /// </summary>
-        private static void CopyCode(BuildTarget target, string aotDir = null)
+        /// <summary>把热更新 DLL 和补充元数据用的 AOT DLL（来自快照）拷到 CodeDir（*.dll.bytes），并写清单</summary>
+        private static void CopyCode(BuildTarget target, string aotDir, IEnumerable<string> patchedAot)
         {
             var codeDir = Path.Combine(ProjectDir, CodeDir);
             if (Directory.Exists(codeDir))
@@ -290,9 +300,8 @@ namespace DiceTycoon.Client.Editor
                 File.Copy(src, Path.Combine(codeDir, asm + ".dll.bytes"), true);
             }
 
-            aotDir ??= HybridSettingsUtil.GetAssembliesPostIl2CppStripDir(target);
             var aot = new List<string>();
-            foreach (var dll in PatchedAotAssemblies())
+            foreach (var dll in patchedAot)
             {
                 var src = Path.Combine(aotDir, dll);
                 if (!File.Exists(src))
@@ -315,7 +324,7 @@ namespace DiceTycoon.Client.Editor
         }
 
         /// <summary>HybridCLR 生成的 AOTGenericReferences.cs 里的 PatchedAOTAssemblyList（直接解析文本，生成后还没编译也能读）</summary>
-        private static IEnumerable<string> PatchedAotAssemblies()
+        private static IEnumerable<string> GeneratedPatchedAotAssemblies()
         {
             var file = Path.Combine(Application.dataPath, HybridCLRSettings.instance.outputAOTGenericReferenceFile);
             if (!File.Exists(file)) return Array.Empty<string>();

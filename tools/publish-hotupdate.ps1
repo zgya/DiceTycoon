@@ -5,17 +5,31 @@
 # 用法：
 #   本机（默认，写到 Server\hotupdate，run-server.bat 启动的服务器直接可用）：
 #     powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1
-#   云服务器（需要能 ssh 免密登录；RemoteRoot 是服务器上 Server:HotUpdateRoot 指向的目录）：
-#     powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1 -SshHost ubuntu@1.2.3.4 -RemoteRoot /srv/dicetycoon/hotupdate
+#   云服务器（地址读 tools\deploy.local.json，和 deploy-server.ps1 共用，见 docs/Deploy.md）：
+#     powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1 -Cloud
+#   也可以直接指定（RemoteRoot 是服务器上的热更新目录）：
+#     powershell -ExecutionPolicy Bypass -File tools\publish-hotupdate.ps1 -SshHost root@1.2.3.4 -RemoteRoot /srv/dicetycoon/hotupdate
 param(
     [string]$Platform = 'Android',
     [string]$SshHost = '',
     [string]$RemoteRoot = '',
-    [string]$LocalRoot = ''
+    [string]$LocalRoot = '',
+    [switch]$Cloud
 )
 
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+
+if ($Cloud) {
+    $config = Join-Path $PSScriptRoot 'deploy.local.json'
+    if (-not (Test-Path $config)) {
+        Write-Host "没有 $config：先按 docs/Deploy.md 配置服务器地址" -ForegroundColor Red
+        exit 1
+    }
+    $c = Get-Content $config -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($SshHost -eq '') { $SshHost = $c.sshHost }
+    if ($RemoteRoot -eq '') { $RemoteRoot = "$($c.remoteRoot.TrimEnd('/'))/hotupdate" }
+}
 
 $latestFile = Join-Path $root "Client\Bundles\$Platform\latest.json"
 if (-not (Test-Path $latestFile)) {
@@ -66,6 +80,7 @@ else {
     if ($LASTEXITCODE -ne 0) { exit 1 }
     scp -q $version.FullName "${SshHost}:$dst/"
     if ($LASTEXITCODE -ne 0) { exit 1 }
+    ssh $SshHost "chmod -R a+rX '$($RemoteRoot.TrimEnd('/'))'"
     Write-Host "已发布到 ${SshHost}:$dst" -ForegroundColor Green
 }
 Write-Host "客户端下次启动时会检查到资源版本 $($latest.packageVersion)。"
