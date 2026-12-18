@@ -53,7 +53,7 @@ public static class BuildScript
         // 热更新：HybridCLR 生成、打资源包（配表、场景、DLL）并复制进 StreamingAssets（docs/HotUpdate.md）
         try
         {
-            HotUpdateBuilder.PrepareFullBuild(BuildTarget.Android);
+            HotUpdateBuilder.PrepareFullBuild(BuildTarget.Android, development);
         }
         catch (Exception ex)
         {

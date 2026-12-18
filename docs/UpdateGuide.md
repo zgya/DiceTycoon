@@ -200,6 +200,7 @@ powershell -ExecutionPolicy Bypass -File tools\deploy-server.ps1
 | ssh 要求输密码，或者 `Permission denied` | 这台电脑还没做 §1.4 |
 | 手机提示“版本和服务器不一致” | 重启游戏完成更新；还不行就是热更新没发布，或者服务器没部署，按 §3.2 第 5 步补上 |
 | 手机一直“检查更新失败” | 确认服务器地址填对了；在浏览器打开 §4 的版本文件地址试试；确认阿里云防火墙放行了 5294 |
+| 进度条显示“正在加载…”时闪退 | 热更新 DLL 和安装包的 development 选项不一致（1.2 之前的包有这个问题），或者热更新代码有原生崩溃。装最新整包；还不行就用无线调试抓 logcat |
 | 真机报 `MissingMethodException` / `ExecutionEngineException` | 热更新代码用到了安装包里没有的 AOT 代码，兼容性检查没拦住。提高 bundleVersion 打整包 |
 | 想撤回一次热更新 | `git checkout` 回上一个提交，重新出热更新包并发布（资源版本号会变新，客户端照常下载） |
 

@@ -64,6 +64,12 @@ namespace DiceTycoon.Client.Editor
         /// <summary>快照里的补充元数据程序集列表（每行一个 DLL 文件名）</summary>
         private const string PatchedListFile = "patched-aot.txt";
 
+        /// <summary>
+        /// 快照里记录安装包是否为 Development Build（文件内容 true / false）。
+        /// 热更新 DLL 必须和安装包用同样的 development 选项编译，否则加载热更新代码时会崩溃。
+        /// </summary>
+        private const string DevelopmentFlagFile = "development.txt";
+
         // ================= 配置 =================
 
         [MenuItem(Menu + "Setup", priority = 300)]
@@ -178,9 +184,11 @@ namespace DiceTycoon.Client.Editor
         /// 整包前的准备（BuildScript 调用）：HybridCLR Generate/All → 拷 DLL → 打资源包并复制到 StreamingAssets →
         /// 把内置资源版本写进 LauncherConfig → 保存 AOT 快照。失败抛异常。
         /// </summary>
-        public static void PrepareFullBuild(BuildTarget target)
+        public static void PrepareFullBuild(BuildTarget target, bool development)
         {
             EnsureHybridCLRInstalled();
+            // HybridCLR 编译热更新 DLL、生成裁剪 AOT DLL 都读这个设置，必须和真正打出的安装包一致
+            EditorUserBuildSettings.development = development;
             Setup();
             UIBuilder.BuildConfigBundle();
 
@@ -193,6 +201,7 @@ namespace DiceTycoon.Client.Editor
             CopyDirectory(HybridSettingsUtil.GetAssembliesPostIl2CppStripDir(target), snapshot);
             var patched = GeneratedPatchedAotAssemblies().ToList();
             File.WriteAllLines(Path.Combine(snapshot, PatchedListFile), patched);
+            File.WriteAllText(Path.Combine(snapshot, DevelopmentFlagFile), development ? "true" : "false");
             CopyCode(target, snapshot, patched);
 
             var version = NewPackageVersion();
@@ -257,9 +266,16 @@ namespace DiceTycoon.Client.Editor
                     $"没有安装包版本 {PlayerSettings.bundleVersion} 的 AOT 快照（{snapshot}）。" +
                     "先 git pull 拿到打整包时提交的快照；如果这个版本还没打过整包，先打整包。热更新只能基于已发布的安装包。");
 
+            var devFile = Path.Combine(snapshot, DevelopmentFlagFile);
+            if (!File.Exists(devFile))
+                throw new BuildFailedException($"快照 {snapshot} 缺少 {DevelopmentFlagFile}（旧版本快照，不能出热更新包）：请打新整包。");
+            var development = File.ReadAllText(devFile).Trim() == "true";
+
             Setup();
             UIBuilder.BuildConfigBundle();
-            CompileDllCommand.CompileDll(target, EditorUserBuildSettings.development);
+            // 和安装包同样的 development 选项（不看这台电脑编辑器里的设置）
+            EditorUserBuildSettings.development = development;
+            CompileDllCommand.CompileDll(target, development);
             CheckAccessMissingMetadata(target, snapshot);
             CopyCode(target, snapshot, File.ReadAllLines(patchedFile).Where(l => l.Trim().Length > 0));
 

@@ -38,7 +38,26 @@ namespace DiceTycoon.Launcher
         /// <summary>上次更新成功的资源版本：离线进入时用它</summary>
         public const string LastVersionPrefsKey = "dt.hotupdate.version";
 
-        public static string ServerUrl => PlayerPrefs.GetString(ServerUrlPrefsKey, DefaultServerUrl);
+        public static string ServerUrl
+        {
+            get
+            {
+                var url = PlayerPrefs.GetString(ServerUrlPrefsKey, DefaultServerUrl);
+#if !UNITY_EDITOR
+                // 真机上 127.0.0.1 / localhost 指向手机自己，不可能是服务器：多半是旧版本保存下来的默认值，改回默认地址
+                if (IsLoopback(url))
+                {
+                    PlayerPrefs.SetString(ServerUrlPrefsKey, DefaultServerUrl);
+                    PlayerPrefs.Save();
+                    return DefaultServerUrl;
+                }
+#endif
+                return url;
+            }
+        }
+
+        public static bool IsLoopback(string url) =>
+            Uri.TryCreate(url, UriKind.Absolute, out var uri) && (uri.IsLoopback || uri.Host == "localhost");
 
         /// <summary>
         /// 热更新文件地址：ws://host:port/ws → http://host:port/hotupdate/&lt;平台&gt;/&lt;安装包版本&gt;/DefaultPackage。

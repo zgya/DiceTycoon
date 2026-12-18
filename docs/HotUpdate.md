@@ -72,7 +72,7 @@
 2. 把 DLL 拷到 `Assets/HotUpdate/Code`；
 3. 打资源包，并复制进 StreamingAssets；
 4. 把内置资源版本写进 `LauncherConfig`；
-5. 把 AOT 快照（裁剪后的 AOT DLL 和补充元数据列表 `patched-aot.txt`）存到 `Client/HotUpdateBase/Android/<bundleVersion>/`。
+5. 把 AOT 快照存到 `Client/HotUpdateBase/Android/<bundleVersion>/`，内容包括：裁剪后的 AOT DLL、补充元数据列表 `patched-aot.txt`，以及安装包是否为 Development Build 的记录 `development.txt`。热更新 DLL 必须和安装包用同样的 development 选项编译，否则加载热更新代码时会闪退；出热更新包时按这个记录编译，不看编辑器里的设置。
 
 最后才出 APK。整包自带全部资源，装好后不联网也能玩。
 
