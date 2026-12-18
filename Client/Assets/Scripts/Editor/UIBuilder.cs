@@ -207,19 +207,27 @@ namespace DiceTycoon.Client.Editor
         private static MapItemView BuildMapItem(Transform parent)
         {
             var item = F.CreateRect("MapItemTemplate", parent);
-            item.sizeDelta = new Vector2(420, 340);
+            item.sizeDelta = new Vector2(420, 360);
             var view = item.gameObject.AddComponent<MapItemView>();
-            var frame = F.CreateImage("SelectedFrame", item, null, UITheme.Highlight);
-            Fill(frame, -8, -8, -8, -8);
+            // 选中框：同一张面板图染成高亮色，比卡片大一圈，看起来是一道金边
+            var frame = F.CreateImage("SelectedFrame", item, ArtNames.Panel, UITheme.Highlight);
+            frame.pixelsPerUnitMultiplier = 2f;
+            frame.fillCenter = false;   // 只画一圈边框，不要整块黄底
+            frame.raycastTarget = false;
+            Fill(frame, -12, -12, -12, -12);
             view.selectedFrame = frame.gameObject;
             view.button = F.CreateButton("Card", item, "", ArtNames.Panel, UITheme.Paper);
+            // 面板图九宫格边框约 55px：缩小一半，卡片里留出放缩略图的空间
+            view.button.image.pixelsPerUnitMultiplier = 2f;
             F.Stretch((RectTransform)view.button.transform);
             Object.DestroyImmediate(view.button.transform.Find("Label").gameObject);
             var card = view.button.transform;
-            // 缩略图按配表 thumbArt 运行时设置
-            view.thumb = At(F.CreateImage("Thumb", card, null, UITheme.Disabled), F.Top, 0, -20, 380, 200).gameObject.AddComponent<ArtImage>();
-            view.nameText = At(Ink("Name", card, "地图", 40, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -228, 380, 50);
-            view.descText = At(Ink("Desc", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -280, 380, 50);
+            // 缩略图按配表 thumbArt 运行时设置；放在边框里面，保持 16:9
+            var thumb = At(F.CreateImage("Thumb", card, null, UITheme.Disabled), F.Top, 0, -34, 352, 198);
+            thumb.preserveAspect = true;
+            view.thumb = thumb.gameObject.AddComponent<ArtImage>();
+            view.nameText = At(Ink("Name", card, "地图", 40, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -240, 380, 50);
+            view.descText = At(Ink("Desc", card, "", 22, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -290, 360, 40);
             return view;
         }
 
