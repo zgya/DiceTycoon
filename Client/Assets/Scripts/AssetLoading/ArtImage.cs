@@ -84,6 +84,7 @@ namespace DiceTycoon.Client.AssetLoading
         private async UniTaskVoid LoadAsync(string name, CancellationToken ct)
         {
             Sprite sprite;
+            ArtLoadTracker.Begin();
             try
             {
                 sprite = await App.Assets.LoadSpriteAsync(name, ct);
@@ -91,6 +92,10 @@ namespace DiceTycoon.Client.AssetLoading
             catch (System.OperationCanceledException)
             {
                 return;
+            }
+            finally
+            {
+                ArtLoadTracker.End();
             }
             if (sprite == null) return;
             if (this == null || ct.IsCancellationRequested || name != artName)

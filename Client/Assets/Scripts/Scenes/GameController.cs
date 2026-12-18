@@ -34,6 +34,8 @@ namespace DiceTycoon.Client.Scenes
         private void Awake()
         {
             App.EnsureInitialized();
+            // 先盖住画面，等棋盘和界面的图片都加载完再揭开
+            LoadingCover.Show();
         }
 
         private void Start()
