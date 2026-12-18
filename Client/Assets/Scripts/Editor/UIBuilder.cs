@@ -300,17 +300,24 @@ namespace DiceTycoon.Client.Editor
         {
             var item = F.CreateRect("CharTemplate", parent);
             var view = item.gameObject.AddComponent<CharItemView>();
-            var frame = F.CreateImage("MineFrame", item, null, UITheme.Highlight);
-            Fill(frame, -8, -8, -8, -8);
+            // 自己选的角色：同一张面板图染成高亮色、只画边框，比卡片大一圈，看起来是一道金边（同大厅地图卡片）
+            var frame = F.CreateImage("MineFrame", item, ArtNames.Panel, UITheme.Highlight);
+            frame.pixelsPerUnitMultiplier = 2f;
+            frame.fillCenter = false;
+            frame.raycastTarget = false;
+            frame.GetComponent<ArtImage>().TintArt = true;
+            Fill(frame, -12, -12, -12, -12);
             frame.gameObject.SetActive(false);
             view.mineFrame = frame.gameObject;
             view.button = F.CreateButton("Card", item, "", ArtNames.Panel, UITheme.Paper);
             F.Stretch((RectTransform)view.button.transform);
+            // 面板图九宫格边框约 55px：缩小一半，卡片里留出放立绘的空间
+            view.button.image.pixelsPerUnitMultiplier = 2f;
             Object.DestroyImmediate(view.button.transform.Find("Label").gameObject);
             var card = view.button.transform;
-            // 立绘按配表 portraitArt 运行时设置：竖图按原比例铺满立绘框，多出的部分从底部裁掉（保留头部）
+            // 立绘按配表 portraitArt 运行时设置：放在边框里面，竖图按原比例铺满立绘框，多出的部分从底部裁掉（保留头部）
             var portraitFrame = F.CreateRect("PortraitFrame", card);
-            F.Place(portraitFrame, F.Top, new Vector2(0, -12), new Vector2(316, 380));
+            F.Place(portraitFrame, F.Top, new Vector2(0, -30), new Vector2(290, 360));
             portraitFrame.gameObject.AddComponent<RectMask2D>();
             var portraitImage = F.CreateImage("Portrait", portraitFrame, null, UITheme.Disabled);
             var portraitRect = (RectTransform)portraitImage.transform;
@@ -320,9 +327,12 @@ namespace DiceTycoon.Client.Editor
             fitter.aspectRatio = 316f / 380f;
             view.portrait = portraitImage.gameObject.AddComponent<ArtImage>();
             view.portrait.CoverParent = true;
-            view.nameText = At(Ink("Name", card, "角色", UITheme.FontNormal, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -400, 316, 46);
-            view.titleText = At(Ink("Title", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -446, 316, 36);
-            var mask = F.CreateImage("TakenMask", item, null, UITheme.Mask);
+            view.nameText = At(Ink("Name", card, "角色", UITheme.FontNormal, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -398, 290, 46);
+            view.titleText = At(Ink("Title", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -444, 290, 34);
+            // 已被别人选：同一张面板图染成半透明深色盖在卡片上，形状和卡片一致（不是一整块方块）
+            var mask = F.CreateImage("TakenMask", item, ArtNames.Panel, UITheme.Mask);
+            mask.pixelsPerUnitMultiplier = 2f;
+            mask.GetComponent<ArtImage>().TintArt = true;
             Fill(mask);
             view.takenText = F.CreateText("TakenText", mask.transform, "已被选择", UITheme.FontNormal, UITheme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);
             Fill(view.takenText);

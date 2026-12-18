@@ -89,6 +89,8 @@ RULES: list[tuple[str, Spec]] = [
     (r"^ui_game_progress(bg)?_", Spec(512, True, atlas="ui")),
     (r"^ui_game_ring_", Spec(512, True, atlas="ui")),
     (r"^ui_game_dice_", Spec(256, True, atlas="ui")),
+    (r"^ui_common_badge_", Spec(256, True, atlas="ui")),
+    (r"^ui_.+_(title|starting)_", Spec(1024, True)),
     (r"^ui_snowtown_thumb_", Spec(512, False, compress="astc8")),
     (r"^ui_.+_bg_", Spec(1920, False, compress="astc8")),
     (r"^fx_", Spec(128, True, atlas="fx")),

@@ -43,6 +43,7 @@ namespace DiceTycoon.Client.Scenes
             // 已进入对局，匹配/选角状态用完了
             App.Match.Reset();
             board.Init(App.Tables);
+            boardCamera.ArtBoundsSource = () => board.BackgroundBounds;
             _lookup = new ClientLookup(App.Tables);
             _ui = new GamePlayUI(hud, board, boardCamera, toast, App.Tables, _lookup);
             hud.backButton.onClick.AddListener(BackToLobby);

@@ -46,6 +46,8 @@
 | — | ui | ui_snowtown_thumb_01 | 512 | 否 | 否 | 地图缩略图，由 A01 缩小生成 | 100 | 不入图集 |
 | I01–I06 | fx | fx_common_*_01 | 128 | 是 | 否 | 粒子贴图（含飘雪） | 100 | fx |
 | J01 | logo | logo_common_title_01 | 1024 | 是 | 否 | 标题 Logo | 100 | 不入图集 |
+| K01–K02 | ui | ui_charselect_{title,starting}_01 | 1024 | 是 | 否 | 选角界面标题「选择角色」、提示「即将开始」（字画在图里） | 100 | 不入图集 |
+| K03 | ui | ui_common_badge_01 | 256 | 是 | 否 | 倒计时圆章底板（数字程序画） | 100 | ui |
 
 **九宫格边框**（G01–G08）：写在 `Art/nineslice.json`（`{"borders": [{"name": "ui_common_button_01", "border": [左, 下, 右, 上]}, …]}`，单位为导出后像素，含 8 px 留白），Unity 同步时据此设置 Sprite Border。流水线只给没有条目的图估初值；在 Sprite Editor 里调好后用 Tools/Art/Write Back 9-Slice Borders 回写。
 

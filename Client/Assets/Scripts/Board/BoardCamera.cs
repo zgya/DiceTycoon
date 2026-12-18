@@ -17,6 +17,13 @@ namespace DiceTycoon.Client.Board
         /// <summary>手动拖拽/缩放后多少秒内不自动跟随</summary>
         public float manualHold = 4f;
         public float wheelSpeed = 0.8f;
+        [Tooltip("屏幕顶部被界面（玩家栏）挡住的比例：镜头跟随和看全图时，把目标放在没被挡住的区域中间")]
+        public float topInset = 0.17f;
+        [Tooltip("屏幕底部被界面（提示条）挡住的比例")]
+        public float bottomInset = 0.08f;
+
+        /// <summary>地图底图实际显示的范围（由 BoardView 提供；正式图按自身比例缩放，和估算的不一定一样）</summary>
+        public System.Func<Bounds> ArtBoundsSource;
 
         private Camera _cam;
         private Bounds _bounds = new Bounds(Vector3.zero, new Vector3(20, 10, 0));
@@ -34,6 +41,7 @@ namespace DiceTycoon.Client.Board
         private Vector2 _pressScreen;
         private bool _tapCandidate;
         private float _fittedAspect;
+        private Vector3 _fittedArtSize;
 
         /// <summary>点击棋盘（按下到抬起移动很小、不在 UI 上、不是双指）：参数是世界坐标</summary>
         public event System.Action<Vector3> Tapped;
@@ -50,7 +58,7 @@ namespace DiceTycoon.Client.Board
             var cam = Camera;
             UpdateMaxSize();
             cam.orthographicSize = maxSize;
-            SetPosition(bounds.center);
+            SetPosition(bounds.center + Vector3.up * CenterOffset(maxSize));
             _follow = null;
             _focus = null;
             _targetSize = null;
@@ -82,24 +90,47 @@ namespace DiceTycoon.Client.Board
             _manualUntil = 0;
         }
 
-        /// <summary>“看全图”时的镜头大小：整个底图（含棋盘）恰好放得下（随屏幕宽高比变化）</summary>
+        /// <summary>底图范围：底图还没显示（尺寸为 0）时用按棋盘估算的范围</summary>
+        private Bounds Art
+        {
+            get
+            {
+                if (ArtBoundsSource == null) return _art;
+                var b = ArtBoundsSource();
+                return b.size.x > 0.01f && b.size.y > 0.01f ? b : _art;
+            }
+        }
+
+        /// <summary>镜头中心相对目标的上移量：顶部被挡得多，目标要放在可见区域中间，镜头就要往上偏</summary>
+        private float CenterOffset(float size) => (topInset - bottomInset) * size;
+
+        /// <summary>
+        /// “看全图”时的镜头大小：整个棋盘放进没被界面挡住的区域；
+        /// 但不超过底图能盖满屏幕的大小（宁可棋盘边缘稍微被挡，也不露出底图外的背景色）。随屏幕宽高比变化。
+        /// </summary>
         private void UpdateMaxSize()
         {
             var cam = Camera;
+            var aspect = Mathf.Max(0.1f, cam.aspect);
+            var art = Art;
             _fittedAspect = cam.aspect;
-            var sizeForHeight = _art.extents.y;
-            var sizeForWidth = _art.extents.x / Mathf.Max(0.1f, cam.aspect);
-            maxSize = Mathf.Max(sizeForHeight, sizeForWidth);
+            _fittedArtSize = art.size;
+            var visible = Mathf.Max(0.3f, 1f - topInset - bottomInset);
+            var fitBoard = Mathf.Max(_bounds.extents.y * 1.05f / visible, _bounds.extents.x * 1.05f / aspect);
+            var artCap = Mathf.Min(art.extents.y, art.extents.x / aspect);
+            maxSize = Mathf.Max(minSize, Mathf.Min(fitBoard, artCap));
         }
 
         private void LateUpdate()
         {
             var cam = Camera;
-            // 分辨率 / 宽高比变了（分屏、折叠屏展开、编辑器切换 Game 视图比例）：重新计算全图大小
-            if (!Mathf.Approximately(cam.aspect, _fittedAspect))
+            // 分辨率 / 宽高比变了（分屏、折叠屏展开、编辑器切换 Game 视图比例），或底图正式图加载完尺寸变了：重新计算全图大小
+            if (!Mathf.Approximately(cam.aspect, _fittedAspect) || (Art.size - _fittedArtSize).sqrMagnitude > 1e-4f)
             {
+                var wasAtMax = Mathf.Abs(cam.orthographicSize - maxSize) < 0.01f;
                 UpdateMaxSize();
-                if (cam.orthographicSize > maxSize) cam.orthographicSize = maxSize;
+                // 正在看全图时跟着新的全图大小走；否则只保证不超过上限
+                if (wasAtMax || cam.orthographicSize > maxSize) cam.orthographicSize = maxSize;
             }
 
             HandleInput();
@@ -109,7 +140,7 @@ namespace DiceTycoon.Client.Board
                 Vector3? target = _follow != null ? _follow.position : _focus;
                 if (target.HasValue)
                 {
-                    var desired = new Vector3(target.Value.x, target.Value.y, transform.position.z);
+                    var desired = new Vector3(target.Value.x, target.Value.y + CenterOffset(cam.orthographicSize), transform.position.z);
                     SetPosition(Vector3.SmoothDamp(transform.position, desired, ref _velocity, smoothTime, Mathf.Infinity, Time.unscaledDeltaTime));
                 }
                 if (_targetSize.HasValue)
@@ -211,10 +242,11 @@ namespace DiceTycoon.Client.Board
         private void SetPosition(Vector3 p)
         {
             var cam = Camera;
+            var art = Art;
             var halfH = cam.orthographicSize;
             var halfW = halfH * cam.aspect;
-            p.x = ClampAxis(p.x, _art.min.x, _art.max.x, halfW);
-            p.y = ClampAxis(p.y, _art.min.y, _art.max.y, halfH);
+            p.x = ClampAxis(p.x, art.min.x, art.max.x, halfW);
+            p.y = ClampAxis(p.y, art.min.y, art.max.y, halfH);
             p.z = transform.position.z;
             transform.position = p;
         }

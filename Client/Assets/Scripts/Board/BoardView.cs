@@ -38,8 +38,14 @@ namespace DiceTycoon.Client.Board
 
         public Vector3 TileWorld(int tileIndex) => tilesRoot.TransformPoint(Layout.TileCenter(tileIndex));
 
-        /// <summary>地图底图相对棋盘范围（格子外接矩形）的放大倍数；镜头据此保证画面不超出底图</summary>
-        public const float BackgroundScale = 1.08f;
+        /// <summary>
+        /// 地图底图宽度相对棋盘范围（格子外接矩形）的倍数。要留出余量：镜头要把棋盘放到顶部玩家栏下面，
+        /// 宽屏手机看全图时也要盖满屏幕，否则会露出底图外的背景色。
+        /// </summary>
+        public const float BackgroundScale = 1.5f;
+
+        /// <summary>底图实际显示的范围（世界坐标），给镜头限制可移动范围</summary>
+        public Bounds BackgroundBounds => background.Renderer.bounds;
 
         /// <summary>生成地图（同一张地图不重复生成）</summary>
         public void Build(int mapId)
