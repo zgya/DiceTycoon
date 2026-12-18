@@ -20,6 +20,8 @@ namespace DiceTycoon.Client.Board
 
         private Camera _cam;
         private Bounds _bounds = new Bounds(Vector3.zero, new Vector3(20, 10, 0));
+        /// <summary>地图底图覆盖的范围：画面尽量不超出它，否则会露出相机背景色</summary>
+        private Bounds _art = new Bounds(Vector3.zero, new Vector3(20, 10, 0) * BoardView.BackgroundScale);
         private Transform _follow;
         private Vector3? _focus;
         private float? _targetSize;
@@ -44,6 +46,7 @@ namespace DiceTycoon.Client.Board
         public void FitBoard(Bounds bounds)
         {
             _bounds = bounds;
+            _art = new Bounds(bounds.center, bounds.size * BoardView.BackgroundScale);
             var cam = Camera;
             UpdateMaxSize();
             cam.orthographicSize = maxSize;
@@ -79,13 +82,13 @@ namespace DiceTycoon.Client.Board
             _manualUntil = 0;
         }
 
-        /// <summary>“看全图”时的镜头大小：整个棋盘放得下（随屏幕宽高比变化）</summary>
+        /// <summary>“看全图”时的镜头大小：整个底图（含棋盘）恰好放得下（随屏幕宽高比变化）</summary>
         private void UpdateMaxSize()
         {
             var cam = Camera;
             _fittedAspect = cam.aspect;
-            var sizeForHeight = _bounds.extents.y * 1.1f;
-            var sizeForWidth = _bounds.extents.x * 1.1f / Mathf.Max(0.1f, cam.aspect);
+            var sizeForHeight = _art.extents.y;
+            var sizeForWidth = _art.extents.x / Mathf.Max(0.1f, cam.aspect);
             maxSize = Mathf.Max(sizeForHeight, sizeForWidth);
         }
 
@@ -115,6 +118,9 @@ namespace DiceTycoon.Client.Board
                     if (Mathf.Abs(cam.orthographicSize - _targetSize.Value) < 0.01f) _targetSize = null;
                 }
             }
+
+            // 缩放后画面范围变了，重新约束一次，保证不露出底图外面
+            SetPosition(transform.position);
         }
 
         private void HandleInput()
@@ -198,12 +204,25 @@ namespace DiceTycoon.Client.Board
             _velocity = Vector3.zero;
         }
 
+        /// <summary>
+        /// 设置镜头位置：整个画面限制在底图范围内（不只是镜头中心），所以跟随棋盘边缘的棋子时不会露出底图外的背景色。
+        /// 某个方向上画面比底图还大（看全图且屏幕比例和底图不同）时，这个方向居中。
+        /// </summary>
         private void SetPosition(Vector3 p)
         {
-            p.x = Mathf.Clamp(p.x, _bounds.min.x, _bounds.max.x);
-            p.y = Mathf.Clamp(p.y, _bounds.min.y, _bounds.max.y);
+            var cam = Camera;
+            var halfH = cam.orthographicSize;
+            var halfW = halfH * cam.aspect;
+            p.x = ClampAxis(p.x, _art.min.x, _art.max.x, halfW);
+            p.y = ClampAxis(p.y, _art.min.y, _art.max.y, halfH);
             p.z = transform.position.z;
             transform.position = p;
+        }
+
+        private static float ClampAxis(float value, float min, float max, float halfView)
+        {
+            if (max - min <= halfView * 2) return (min + max) / 2;
+            return Mathf.Clamp(value, min + halfView, max - halfView);
         }
     }
 }

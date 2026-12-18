@@ -302,3 +302,4 @@ MonoBehaviour:
   artName: ui_boot_bg_01
   placeholderColor: {r: 0.11764706, g: 0.16470589, b: 0.22745098, a: 1}
   tintArt: 0
+  coverParent: 0

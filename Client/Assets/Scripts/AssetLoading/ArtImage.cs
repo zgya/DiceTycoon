@@ -19,6 +19,8 @@ namespace DiceTycoon.Client.AssetLoading
         [SerializeField] private Color placeholderColor = Color.gray;
         [Tooltip("正式图也乘上颜色（例如倒计时圆环变红）")]
         [SerializeField] private bool tintArt;
+        [Tooltip("按图片比例铺满父节点（多出的部分由父节点的 RectMask2D 裁掉，轴心决定保留哪边），不拉伸变形。需要同节点的 AspectRatioFitter")]
+        [SerializeField] private bool coverParent;
 
         private string _loadedName;
         private CancellationTokenSource _cts;
@@ -37,6 +39,13 @@ namespace DiceTycoon.Client.AssetLoading
         {
             artName = name;
             placeholderColor = placeholder;
+        }
+
+        /// <summary>按图片比例铺满父节点（编辑器生成界面时设置）</summary>
+        public bool CoverParent
+        {
+            get => coverParent;
+            set => coverParent = value;
         }
 
         private void Start()
@@ -65,6 +74,8 @@ namespace DiceTycoon.Client.AssetLoading
             // 填充型（倒计时圆环/进度条）保持 Filled，其余用 Simple
             if (image.type != Image.Type.Filled) image.type = Image.Type.Simple;
             image.color = placeholderColor;
+            // 占位：比例和父节点一致，正好铺满
+            if (coverParent) SetCoverAspect(ParentAspect());
             if (string.IsNullOrEmpty(artName) || !App.IsInitialized) return;
             _cts = new CancellationTokenSource();
             LoadAsync(artName, _cts.Token).Forget();
@@ -92,6 +103,22 @@ namespace DiceTycoon.Client.AssetLoading
             image.sprite = sprite;
             if (image.type != Image.Type.Filled) image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
             image.color = tintArt ? placeholderColor : Color.white;
+            if (coverParent && sprite.rect.height > 0) SetCoverAspect(sprite.rect.width / sprite.rect.height);
+        }
+
+        private float ParentAspect()
+        {
+            var parent = transform.parent as RectTransform;
+            var size = parent != null ? parent.rect.size : Vector2.one;
+            return size.y > 0 ? size.x / size.y : 1f;
+        }
+
+        private void SetCoverAspect(float aspect)
+        {
+            var fitter = GetComponent<AspectRatioFitter>();
+            if (fitter == null) return;
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = aspect;
         }
 
         private void ReleaseLoaded()

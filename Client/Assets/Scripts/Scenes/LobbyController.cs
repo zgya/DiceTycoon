@@ -1,6 +1,7 @@
 using System;
 using System.Text;
 using Cysharp.Threading.Tasks;
+using DiceTycoon.Client.AssetLoading;
 using DiceTycoon.Client.Core;
 using DiceTycoon.Client.Net;
 using DiceTycoon.Client.Services;
@@ -203,9 +204,11 @@ namespace DiceTycoon.Client.Scenes
 
         private async UniTaskVoid EnterGameAsync()
         {
-            // 选角结果展示一会儿再切场景；事件由 GameSession 缓存，不会丢
+            // 选角结果展示一会儿再切场景（同时预加载对局图片，进场时地图直接完整显示）；事件由 GameSession 缓存，不会丢
+            var preload = GameArtPreloader.PreloadAsync(App.Tables, App.Session.CloneSnapshot());
             if (App.Match.Phase == MatchPhase.Starting || charSelectPanel.IsVisible)
                 await UniTask.Delay(TimeSpan.FromSeconds(1), DelayType.Realtime);
+            await preload;
             await App.LoadSceneAsync(SceneNames.Game);
         }
 

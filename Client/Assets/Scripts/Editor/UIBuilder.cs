@@ -284,7 +284,7 @@ namespace DiceTycoon.Client.Editor
 
             var list = F.CreateRect("CharList", root);
             F.Place(list, F.Top, new Vector2(0, -210), new Vector2(1800, 560));
-            F.AddGrid(list.gameObject, new Vector2(320, 260), new Vector2(30, 30), 5);
+            F.AddGrid(list.gameObject, new Vector2(340, 500), new Vector2(30, 30), 5);
             panel.charList = list;
             panel.charTemplate = BuildCharItem(list);
 
@@ -308,10 +308,20 @@ namespace DiceTycoon.Client.Editor
             F.Stretch((RectTransform)view.button.transform);
             Object.DestroyImmediate(view.button.transform.Find("Label").gameObject);
             var card = view.button.transform;
-            // 立绘按配表 portraitArt 运行时设置
-            view.portrait = At(F.CreateImage("Portrait", card, null, UITheme.Disabled), F.Top, 0, -12, 296, 150).gameObject.AddComponent<ArtImage>();
-            view.nameText = At(Ink("Name", card, "角色", UITheme.FontNormal, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -166, 296, 46);
-            view.titleText = At(Ink("Title", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -210, 296, 36);
+            // 立绘按配表 portraitArt 运行时设置：竖图按原比例铺满立绘框，多出的部分从底部裁掉（保留头部）
+            var portraitFrame = F.CreateRect("PortraitFrame", card);
+            F.Place(portraitFrame, F.Top, new Vector2(0, -12), new Vector2(316, 380));
+            portraitFrame.gameObject.AddComponent<RectMask2D>();
+            var portraitImage = F.CreateImage("Portrait", portraitFrame, null, UITheme.Disabled);
+            var portraitRect = (RectTransform)portraitImage.transform;
+            portraitRect.pivot = new Vector2(0.5f, 1f);
+            var fitter = portraitImage.gameObject.AddComponent<AspectRatioFitter>();
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 316f / 380f;
+            view.portrait = portraitImage.gameObject.AddComponent<ArtImage>();
+            view.portrait.CoverParent = true;
+            view.nameText = At(Ink("Name", card, "角色", UITheme.FontNormal, TextAnchor.MiddleCenter, FontStyle.Bold), F.Top, 0, -400, 316, 46);
+            view.titleText = At(Ink("Title", card, "", 24, TextAnchor.MiddleCenter, FontStyle.Normal, UITheme.InkDim), F.Top, 0, -446, 316, 36);
             var mask = F.CreateImage("TakenMask", item, null, UITheme.Mask);
             Fill(mask);
             view.takenText = F.CreateText("TakenText", mask.transform, "已被选择", UITheme.FontNormal, UITheme.TextDim, TextAnchor.MiddleCenter, FontStyle.Bold);

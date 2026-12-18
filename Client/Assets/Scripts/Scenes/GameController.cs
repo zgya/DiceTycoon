@@ -1,4 +1,5 @@
 using Cysharp.Threading.Tasks;
+using DiceTycoon.Client.AssetLoading;
 using DiceTycoon.Client.Board;
 using DiceTycoon.Client.Core;
 using DiceTycoon.Client.Net;
@@ -81,6 +82,7 @@ namespace DiceTycoon.Client.Scenes
 
         private void OnDestroy()
         {
+            GameArtPreloader.Release();
             if (!App.IsInitialized) return;
             var player = App.Player;
             player.Detach();

@@ -38,6 +38,9 @@ namespace DiceTycoon.Client.Board
 
         public Vector3 TileWorld(int tileIndex) => tilesRoot.TransformPoint(Layout.TileCenter(tileIndex));
 
+        /// <summary>地图底图相对棋盘范围（格子外接矩形）的放大倍数；镜头据此保证画面不超出底图</summary>
+        public const float BackgroundScale = 1.08f;
+
         /// <summary>生成地图（同一张地图不重复生成）</summary>
         public void Build(int mapId)
         {
@@ -60,7 +63,7 @@ namespace DiceTycoon.Client.Board
             var map = _tables.TbMap.GetOrDefault(mapId);
             var bounds = Layout.WorldBounds;
             background.Setup(map?.BoardArt, PlaceholderShape.Diamond, new Color32(0xCF, 0xE8, 0xC4, 0xFF),
-                new Vector2(bounds.size.x * 1.08f, bounds.size.y * 1.08f));
+                new Vector2(bounds.size.x * BackgroundScale, bounds.size.y * BackgroundScale));
             background.transform.localPosition = bounds.center;
             background.Renderer.sortingOrder = -30000;
         }
