@@ -3,6 +3,7 @@
     "rootNamespace": "DiceTycoon.Client.Tests",
     "references": [
         "DiceTycoon.Client",
+        "DiceTycoon.Launcher",
         "DiceTycoon.Shared",
         "UniTask",
         "UnityEngine.TestRunner",

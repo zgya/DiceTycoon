@@ -24,7 +24,7 @@ namespace DiceTycoon.Client.Tests
             get
             {
                 var env = Environment.GetEnvironmentVariable("DT_TEST_SERVER");
-                return string.IsNullOrEmpty(env) ? AppSettings.DefaultServerUrl : AppSettings.NormalizeServerUrl(env);
+                return string.IsNullOrEmpty(env) ? DiceTycoon.Launcher.HotUpdateInfo.LocalServerUrl : AppSettings.NormalizeServerUrl(env);
             }
         }
 

@@ -181,7 +181,9 @@ powershell -ExecutionPolicy Bypass -File tools\deploy-server.ps1
 | 对局正常 | `dotnet artifacts\bin\BotClient\debug\BotClient.dll --server ws://139.224.169.126:5294/ws --count 3 --games 1 --no-verify`，结果显示“通过” |
 | 手机上已更新 | 打开游戏时出现“下载更新”进度条（没有改动的文件不会重新下载） |
 
-第一次在手机上装 APK 时，安装包里的默认服务器地址是 `127.0.0.1`，会提示检查更新失败。在弹窗里填 `139.224.169.126`，点重试，以后会记住这个地址。
+默认服务器地址（`HotUpdateInfo.DefaultServerUrl`）：真机连云服务器 `ws://139.224.169.126:5294/ws`，Unity 编辑器里连本机 `127.0.0.1`（配合 `run-server.bat`）。
+手机想连别的服务器：在大厅设置里改，或者在启动时“检查更新失败”的弹窗里改。改过的地址会记住。
+**换了云服务器 IP**：要改 `Client/Assets/Launcher/HotUpdateInfo.cs`，然后按 §3.4 提高 bundleVersion 打整包（启动器是 AOT）。已经装了旧包的玩家，要在设置里手动改地址。
 
 ---
 

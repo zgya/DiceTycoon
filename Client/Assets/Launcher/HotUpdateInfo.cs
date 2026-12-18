@@ -26,7 +26,14 @@ namespace DiceTycoon.Launcher
         /// 启动器据此推导热更新地址，所以游戏服务器和热更新文件在同一台机器上。
         /// </summary>
         public const string ServerUrlPrefsKey = "dt.server";
-        public const string DefaultServerUrl = "ws://127.0.0.1:5294/ws";
+#if UNITY_EDITOR
+        // 编辑器里默认连本机（run-server.bat）
+        public const string DefaultServerUrl = LocalServerUrl;
+#else
+        // 真机默认连云服务器（docs/Deploy.md）。改这里要提高 bundleVersion 打整包：本文件在 AOT 启动器里
+        public const string DefaultServerUrl = "ws://139.224.169.126:5294/ws";
+#endif
+        public const string LocalServerUrl = "ws://127.0.0.1:5294/ws";
 
         /// <summary>上次更新成功的资源版本：离线进入时用它</summary>
         public const string LastVersionPrefsKey = "dt.hotupdate.version";

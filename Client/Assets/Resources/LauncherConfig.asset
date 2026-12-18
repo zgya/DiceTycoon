@@ -12,5 +12,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d65390413f60fec42a44a52d631079da, type: 3}
   m_Name: LauncherConfig
   m_EditorClassIdentifier: 
-  buildinPackageVersion: 20261218-093738
+  buildinPackageVersion: 20261218-110808
   editorUseHostMode: 0
